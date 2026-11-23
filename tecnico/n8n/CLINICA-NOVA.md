@@ -148,7 +148,7 @@ No painel do Whapi, no canal da clínica: webhook apontando para `https://n8n.16
 
 ## 8. Valer (E, com a clínica)
 
-- Combinar o dia com a clínica. Na 1ª semana, acompanhar as conversas de perto. **Modo copiloto (aprovar antes de enviar) ainda não existe no fluxo**: não oferecer à clínica até ser construído.
+- Combinar o dia com a clínica. Na 1ª semana, acompanhar as conversas de perto. Preencher `horario_atendimento` e as fases em `config_no_banco` (semana 1: `no_horario` = nao, `fora_do_horario` = sim; semana 2, 3 dias úteis: `no_horario` = copiloto; depois: sim e sim). O copiloto usa o WhatsApp pessoal do número `aprovador`, que precisa ser diferente do número da clínica. Detalhes em `tecnico/n8n/PLANO-COPILOTO.md` (construído em 23/11; publicar só depois do teste ao vivo).
 - Trocar `modo_teste` para `0` no `clinica.json`, gerar e aplicar o SQL de novo.
 - Acompanhar as primeiras conversas reais.
 

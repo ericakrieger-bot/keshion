@@ -1348,18 +1348,33 @@ return resp('corrigida', { codigo: alvo.codigo, telefone: alvo.telefone, nome: a
 se(A, "Aplicar a decisão?", cond("={{ $json.acao }}", "notEquals", "responder"), (1820, -900))
 pg(A, "Aplicar a decisão do dentista", r"""
 -- Atômico: só a primeira resposta para o mesmo código vale. Na conversa, a sugestão marcada vira o texto que saiu.
-WITH d AS (
-  UPDATE copiloto_pendentes SET status = $2::text, resolvido = now(), resposta = $3::text
-  WHERE codigo = $1::bigint AND status = 'pendente' RETURNING telefone, texto
+-- Obsoleta: depois da sugestão, a paciente já recebeu outra resposta (da assistente, com a clínica fechada, ou da equipe
+-- pelo celular). Aí não envia: enviar agora sairia fora de ordem.
+WITH alvo AS (
+  SELECT c.codigo, c.texto, p.conversa,
+         strpos(p.conversa, E'\n__ASSISTENTE__: [aguardando aprovação] ' || c.texto) AS pos,
+         length(E'\n__ASSISTENTE__: [aguardando aprovação] ' || c.texto) AS tam
+  FROM copiloto_pendentes c LEFT JOIN pacientes p ON p.telefone = c.telefone
+  WHERE c.codigo = $1::bigint AND c.status = 'pendente'
+),
+estado AS (
+  SELECT codigo, (coalesce(pos, 0) = 0 OR substr(conversa, pos + tam) ~ E'\n(__ASSISTENTE__|Doutora)') AS obsoleta FROM alvo
+),
+d AS (
+  UPDATE copiloto_pendentes c SET status = CASE WHEN e.obsoleta AND $2::text <> 'descartada' THEN 'substituida' ELSE $2::text END,
+    resolvido = now(), resposta = $3::text
+  FROM estado e WHERE c.codigo = e.codigo AND c.status = 'pendente'
+  RETURNING c.telefone, c.texto, e.obsoleta
 ),
 p AS (
   UPDATE pacientes SET conversa = replace(conversa, E'\n__ASSISTENTE__: [aguardando aprovação] ' || d.texto,
-      E'\n__ASSISTENTE__: ' || CASE WHEN $2::text = 'descartada' THEN '[não enviada: o dentista vai responder] ' || d.texto ELSE $3::text END),
+      E'\n__ASSISTENTE__: ' || CASE WHEN $2::text = 'descartada' OR d.obsoleta THEN '[não enviada] ' || d.texto ELSE $3::text END),
     atualizado = now()
   FROM d WHERE pacientes.telefone = d.telefone
   RETURNING pacientes.pausado_ate
 )
-SELECT (SELECT count(*) FROM d) AS aplicada, coalesce((SELECT pausado_ate > now() FROM p LIMIT 1), false) AS pausada;
+SELECT (SELECT count(*) FROM d) AS aplicada, coalesce((SELECT obsoleta FROM d LIMIT 1), false) AS obsoleta,
+       coalesce((SELECT pausado_ate > now() FROM p LIMIT 1), false) AS pausada;
 """, "[ $json.codigo, $json.acao, $json.final ]", (2060, -1000))
 code(A, "Montar o envio aprovado", r"""
 const d = $('Entender a resposta do dentista').first().json;
@@ -1369,6 +1384,7 @@ const cod = 'C' + d.codigo;
 const aoDentista = m1 => ({ json: { phone: d.aprovador, ref: d.telefone, sem_digitar: true, m1 } });
 if (!Number(a.aplicada)) return [aoDentista('A ' + cod + ' já não está esperando (já foi resolvida ou trocada por uma mais nova). Nada foi enviado.')];
 if (d.acao === 'descartada') return [aoDentista('Ok, não enviei a ' + cod + '. Responda ' + quem + ' pelo WhatsApp da clínica.')];
+if (a.obsoleta) return [aoDentista('Depois dessa sugestão, ' + quem + ' já recebeu outra resposta, então não enviei a ' + cod + ' (sairia fora de ordem).')];
 if (a.pausada) return [aoDentista('A equipe já respondeu ' + quem + ' pelo celular da clínica, então não enviei a ' + cod + '.')];
 const e = JSON.parse(d.envio || '{}');
 return [

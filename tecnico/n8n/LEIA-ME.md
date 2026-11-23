@@ -28,6 +28,10 @@ python gerar_fluxos.py clinica-demo
 ```
 Depois copiar os JSON de `gerados/clinica-demo/` para o servidor, `n8n import:workflow --input=...` e `n8n publish:workflow --id=ClaraAtendimento` dentro do contêiner do n8n.
 
+## Modo "só fora do horário" e copiloto (23/11/2026)
+
+Duas chaves na `config` de cada banco, `no_horario` e `fora_do_horario`: `sim` (responde sozinha), `copiloto` (o dentista aprova pelo WhatsApp dele) ou `nao` (quieta, a equipe responde). Ausentes = `sim`. Horário em `horario_atendimento` do `clinica.json`. Tabela nova `copiloto_pendentes`. Como funciona, fases do piloto e riscos: `PLANO-COPILOTO.md`. Testes no PC: `node teste_copiloto.js` e `python teste_copiloto_cadastro.py`; ao vivo: `../teste-ab/teste_copiloto_vivo.py` (só na conversa de testes).
+
 ## Estrutura por clínica (17/11/2026)
 
 Cada clínica tem: uma pasta em `clientes/<slug>/` com `clinica.json` (sem chaves), instruções e base; um banco próprio no Postgres; um par de fluxos próprio no n8n (ids diferentes); credenciais próprias de Whapi, Google e Postgres (Anthropic e OpenAI podem ser as da Keshion); um caminho de webhook próprio. Nada é compartilhado entre clínicas além do servidor.
