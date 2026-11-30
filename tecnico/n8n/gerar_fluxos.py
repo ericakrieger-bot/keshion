@@ -138,7 +138,10 @@ if _erros:
 GCAL = "https://www.googleapis.com/calendar/v3"
 GCAL_EVENTOS = GCAL + "/calendars/" + urllib.parse.quote(CALENDARIO, safe="@") + "/events"
 # Trocas feitas em todo código JavaScript e texto dos nós (nada de nome de clínica escrito à mão).
-TROCAS = {"__FUSO__": TZ, "__CIDADE__": CIDADE, "__ASSISTENTE__": ASSISTENTE, "__CALENDARIO__": CALENDARIO,
+# 30/11 (Pacote antes do piloto): nome da dentista nas respostas fixas de dor ("Dra. Suzana"). Vazio: "a nossa equipe".
+DENTISTA = str(CLI.get("dentista") or "").strip()
+PARA_DENTISTA = ("para o " if re.match(r"(?i)dr\.?\s", DENTISTA) else "para a ") + DENTISTA if DENTISTA else "para a nossa equipe"
+TROCAS = {"__FUSO__": TZ, "__PARA_DENTISTA__": PARA_DENTISTA, "__CIDADE__": CIDADE, "__ASSISTENTE__": ASSISTENTE, "__CALENDARIO__": CALENDARIO,
           "__DURACAO_MS__": str(DURACAO_MS), "__CANAL__": CANAL_WHAPI,
           "__REGRAS__": json.dumps(REGRAS_AGENDA, ensure_ascii=False),
           "__HORARIO__": json.dumps(HORARIO, ensure_ascii=False)}
@@ -358,8 +361,9 @@ const FRASES = {
     remarcar: 'Claro, a gente pode remarcar em vez de cancelar. Quer que eu veja outros horários para você?',
     // Pacote E (26/11): resposta fixa SEMPRE que a barreira de urgência atua (em 25/11 a IA escreveu o próprio texto e prometeu
     // encaixe no mesmo dia com a Dra. já fora). Sem promessa de horário nem de quem vai atender.
-    urgencia: 'Sinto muito que você esteja assim. Já avisei a nossa equipe agora para falar com você o quanto antes. Se piorar, procure um pronto atendimento.',
-    urgencia_grave: 'Sinto muito que você esteja assim. Com esse sintoma, procure agora um pronto-socorro ou ligue para o 192, sem esperar o nosso retorno. Já avisei a nossa equipe.' }
+    // 30/11 (decisão de 26/11): sem "melhore logo" e sem encaixe; a mensagem vai para a dentista.
+    urgencia: 'Puxa, sinto muito. Vou passar sua mensagem __PARA_DENTISTA__ agora. Se piorar, procure um pronto atendimento.',
+    urgencia_grave: 'Puxa, sinto muito. Com esse sintoma, procure agora um pronto-socorro ou ligue para o 192, sem esperar o nosso retorno. Vou passar sua mensagem __PARA_DENTISTA__.' }
 };
 // Data da avaliação (texto já guardado na ficha).
 function quandoLg(iso, lg, padrao) { return padrao || 'que está marcada'; }
@@ -808,6 +812,7 @@ else if (f.avaliacao_evento && (ia.acao === 'cancelar' || pendCancel || iaAbreCa
     /^(sim|confirmo|pode sim|pode cancelar)\b(?!\s*\?)/.test(pSem.trim()) || /^(isso|exato|correto|certo)\s*([,.!]|mesmo\b|pode\b|$)/.test(pSem.trim())
     || /\bpode cancelar\b(?!\s*\?)|\bcancela (ai|sim|pra mim|por favor|logo)\b|\bja (confirmei|falei|disse)\b/.test(pSem));
   // Quer trocar de horário em vez de cancelar (Júlia: "Isso, quinta às 16h. / quer dizer, ... outro horário?"): não cancela.
+  const pedeCancelar = !temPergunta && /\b(pode cancelar|cancela (ai|sim|pra mim|por favor|logo)|quero cancelar|confirmo o cancelamento)\b/.test(pSem);
   const querRemarcar = /\b(reagend\w*|remarc\w*|outro horario|outros horarios|outra data|outro dia|(trocar|mudar) (o |de )?(horario|dia|data))\b/.test(p);
   const SIM_OK = new Set(['sim', 'pode', 'confirmo', 'confirmado', 'confirma', 'isso', 'mesmo', 'exato', 'correto', 'certo', 'certeza', 'quero', 'por', 'favor',
     'pfv', 'obrigado', 'obrigada', 'de', 'que', 'o', 'a', 'e', 'ok', 'okay', 'claro', 'blz', 'beleza', 'valeu', 'vlw', 'fechado', 'perfeito', 'aham', 'uhum', 's']);
@@ -815,7 +820,10 @@ else if (f.avaliacao_evento && (ia.acao === 'cancelar' || pendCancel || iaAbreCa
   const curto = palavras.length <= 8 && !temPergunta && palavras.every(w => SIM_OK.has(w) || /^cancel/.test(w));
   const confirma = !querRemarcar && afirma && !nega && (
     (perguntou && (!temPergunta || forte) && (ia.acao === 'cancelar' || curto || forte))
-    || (comEquipe && forte));   // com a equipe: só um pedido firme cancela; "ok, obrigada" não
+    || (comEquipe && forte)   // com a equipe: só um pedido firme cancela; "ok, obrigada" não
+    // 30/11: a assistente não pergunta de novo se a paciente mudou de assunto; com a pendência na ficha (24 h), um pedido
+    // claro de cancelar depois ainda cancela ("pode cancelar", "cancela pra mim"). Um "sim" solto não, porque pode ser outra resposta.
+    || (pendCancel && pedeCancelar));
   if (confirma) {
     // A IA pode ter respondido com outra pergunta de confirmação: nesse caso a resposta vira a frase fixa de cancelada.
     if (ia.acao !== 'cancelar' || !/cancelad/.test(txtIA)) { ia.mensagem1 = F.cancelada(t); ia.mensagem2 = ''; ia.mensagem3 = ''; }
@@ -845,13 +853,12 @@ else if (f.avaliacao_evento && (ia.acao === 'cancelar' || pendCancel || iaAbreCa
         ia.acao = 'responder';
         ia.mensagem1 = F.conf_cancelar(t); ia.mensagem2 = ''; ia.mensagem3 = '';
         ia.motivo = 'Confirmação antes de cancelar (pedida pelo fluxo)';
-      } else if (ia.acao === 'responder' && !/cancel/.test(txtIA) && !iaPerguntaEvento) {
-        // Respondeu a dúvida mas esqueceu a pendência: volta a perguntar, no fim.
-        if (!ia.mensagem2) ia.mensagem2 = F.conf_cancelar_curta(t);
-        else if (!ia.mensagem3) ia.mensagem3 = F.conf_cancelar_curta(t);
-        else ia.mensagem3 = ia.mensagem3 + ' ' + F.conf_cancelar_curta(t);
       }
-      ia.cancel_op = pendCancel ? 'somar' : 'definir';
+      // 30/11 (decisão de 26/11: uma confirmação só): se a paciente mudou de assunto, a assistente só responde o que foi perguntado,
+      // sem perguntar de novo do cancelamento. A pendência continua na ficha por 24 h: um "sim" ou "pode cancelar" depois ainda cancela.
+      // Só conta tentativa quando houve de fato uma pergunta de cancelar nesta resposta.
+      const perguntouAgora = ia.acao === 'responder' && (/cancel/.test(norm([ia.mensagem1, ia.mensagem2, ia.mensagem3].join(' '))) || iaPerguntaEvento);
+      ia.cancel_op = !pendCancel ? 'definir' : perguntouAgora ? 'somar' : 'manter';
     }
   }
 }

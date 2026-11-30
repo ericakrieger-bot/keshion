@@ -3,6 +3,8 @@
   "slug": "clinica-demo",
   "nome_clinica": "Clínica demo da Dra. Suzana",
   "nome_assistente": "Clara",
+  "_leia_dentista": "Nome da dentista como a assistente fala (ex.: \"Dra. Suzana\", \"Dr. Eduardo\"). Usado nas respostas fixas de dor. Vazio: \"a nossa equipe\".",
+  "dentista": "Dra. Suzana",
   "cidade": "Curitiba",
   "fuso": "America/Sao_Paulo",
   "duracao_avaliacao_min": 60,

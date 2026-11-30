@@ -75,8 +75,8 @@ const fichaE = (ultima, pend, extra) => ({ ...ficha(ultima, pend), cancelar_even
 const casosE = [
   // [última fala, mensagem, ação da IA, extra da ficha, rota esperada, cancel_op esperado, descrição]
   [PERG_CANC, 'sim', { acao: 'cancelar', mensagem1: 'Cancelada.' }, {}, 'cancelar', 'manter', 'E2 com pendência, "sim" cancela'],
-  [PERG_CANC, 'mas antes me responde: tem multa?', { acao: 'responder', mensagem1: 'Não tem multa.' }, {}, 'responder', 'somar', 'E2 Bia: pergunta no meio não perde a pendência'],
-  [PERG_CANC, 'não é minha, é da Laura', { acao: 'responder', mensagem1: 'Entendi, é da Laura.' }, {}, 'responder', 'somar', 'E2 Sandra: "não é minha" não é recusa'],
+  [PERG_CANC, 'mas antes me responde: tem multa?', { acao: 'responder', mensagem1: 'Não tem multa.' }, {}, 'responder', 'manter', 'E2 Bia: pergunta no meio não perde a pendência (30/11: não soma, não pergunta de novo)'],
+  [PERG_CANC, 'não é minha, é da Laura', { acao: 'responder', mensagem1: 'Entendi, é da Laura.' }, {}, 'responder', 'manter', 'E2 Sandra: "não é minha" não é recusa'],
   [PERG_CANC, 'não, quero manter', { acao: 'responder', mensagem1: 'Combinado, continua marcada.' }, {}, 'responder', 'limpar', 'E2 "quero manter" encerra a pendência'],
   [PERG_CANC, 'hmm deixa eu ver', { acao: 'responder', mensagem1: 'Claro, sem pressa.' }, { cancelar_tentativas: 2 }, 'humano', 'equipe', 'E2 3ª resposta sem decisão chama a equipe e marca "com a equipe"'],
   [PERG_CANC, 'sim', { acao: 'cancelar', mensagem1: 'Cancelada.' }, { cancelar_evento: 'outro' }, 'cancelar', 'limpar', 'E2 pendência de outra avaliação é descartada (mas pergunta citava a data)'],
@@ -104,14 +104,14 @@ const casos26 = [
   [PERG_CANC, 'Isso, pode cancelar sim / obrigada pela paciência / tem como aproveitar essa avaliação? tem desconto?', { acao: 'cancelar', mensagem1: 'Cancelada. Sobre o desconto, a equipe vê.' }, {}, 'cancelar', 'manter', 'E1 Júlia: "Isso, pode cancelar sim" com pergunta junto cancela'],
   [PERG_CANC, 'já confirmei sim, pode cancelar / tô no trabalho / e a avaliação aproveita ou tem desconto?', { acao: 'responder', mensagem1: PERG_CANC }, {}, 'cancelar', 'manter', 'E1 Júlia: "já confirmei sim" com pergunta cancela'],
   [PERG_CANC, 'já falei que pode cancelar, mano / tô sem tempo / a avaliação aproveita? / ainda não sei nada, tô confusa', { acao: 'cancelar', mensagem1: 'Cancelada.' }, { cancelar_tentativas: 2 }, 'cancelar', 'manter', 'E1 Júlia: "já falei que pode cancelar" com "ainda não sei" cancela'],
-  [PERG_CANC, 'isso é só uma dúvida, pode dizer o preço?', { acao: 'responder', mensagem1: 'Custa R$ 150.' }, {}, 'responder', 'somar', 'E1 "isso é só uma dúvida" continua sem cancelar'],
-  [PERG_CANC, 'pode cancelar?', { acao: 'responder', mensagem1: 'Posso sim.' }, {}, 'responder', 'somar', 'E1 "pode cancelar?" (pergunta) não cancela'],
+  [PERG_CANC, 'isso é só uma dúvida, pode dizer o preço?', { acao: 'responder', mensagem1: 'Custa R$ 150.' }, {}, 'responder', 'manter', 'E1 "isso é só uma dúvida" continua sem cancelar'],
+  [PERG_CANC, 'pode cancelar?', { acao: 'responder', mensagem1: 'Posso sim.' }, {}, 'responder', 'manter', 'E1 "pode cancelar?" (pergunta) não cancela'],
   // trocar em vez de cancelar e manter com "pode" no meio (Júlia)
   ['A avaliação de 19/11 às 11h é a que você quer cancelar, certo?', 'Isso, quinta às 16h. / quer dizer, queria ver outro horário, sexta de manhã? / prefiro reagendar do que cancelar', { acao: 'responder', mensagem1: 'Tenho terça às 9h.' }, {}, 'responder', 'limpar', 'E1 Júlia: "prefiro reagendar" não cancela e limpa a pendência'],
   [PERG_CANC, 'sério que parcela em 12x? / então talvez eu não cancele não / deixa eu ver, pode deixar marcado por enquanto?', { acao: 'responder', mensagem1: 'Pode deixar, segue marcada.' }, {}, 'responder', 'limpar', 'E1 Júlia: "não cancele não, pode deixar marcado" mantém'],
   // caso 6: três respostas sem decisão
   [PERG_IA, 'hmm', { acao: 'responder', mensagem1: 'Quer que eu cancele ou ficou alguma dúvida?' }, { cancelar_tentativas: 0 }, 'responder', 'somar', 'E2 caso 6: "hmm" soma 1'],
-  [PERG_CANC, 'deixa eu ver', { acao: 'responder', mensagem1: 'Sem pressa.' }, { cancelar_tentativas: 1 }, 'responder', 'somar', 'E2 caso 6: "deixa eu ver" soma 2'],
+  [PERG_CANC, 'deixa eu ver', { acao: 'responder', mensagem1: 'Sem pressa.' }, { cancelar_tentativas: 1 }, 'responder', 'manter', 'E2 caso 6: "deixa eu ver" só responde, sem somar (30/11)'],
   [PERG_CANC, 'não sei', { acao: 'responder', mensagem1: 'Tudo bem, continua marcada.' }, { cancelar_tentativas: 2 }, 'humano', 'equipe', 'E2 caso 6: "não sei" na 3ª chama a equipe (não é "manter")'],
   // (c) depois de passar para a equipe, não recomeça
   [F_EQUIPE(), 'ok, obrigada / só não entendi se a avaliação aproveita', { acao: 'responder', mensagem1: 'A equipe te explica isso.' }, { cancelar_tentativas: 99 }, 'responder', 'manter', 'E2 Júlia: com a equipe, "ok, obrigada" não pergunta de novo'],
@@ -145,9 +145,14 @@ tenta('E2 o pedido para a IA avisa que a equipe assumiu', () => {
   t('E2 o pedido para a IA avisa que a equipe assumiu', /CANCELAMENTO COM A EQUIPE/.test(js) && /Não pergunte de novo/.test(js));
 });
 
-tenta('E2 Bia: a resposta volta a perguntar se pode cancelar', () => {
+tenta('E2 Bia: mudou de assunto, a assistente só responde (uma confirmação só, 30/11)', () => {
   const d = decidir({ acao: 'responder', mensagem1: 'Não tem multa.' }, fichaE(PERG_CANC, 'tem multa?'));
-  t('E2 Bia: a resposta volta a perguntar se pode cancelar', /posso cancelar\?/.test(d.mensagem2), d.mensagem2);
+  t('E2 Bia: mudou de assunto, a assistente só responde (uma confirmação só, 30/11)',
+    !d.mensagem2 && !d.mensagem3 && d.mensagem1 === 'Não tem multa.' && d.cancel_op === 'manter' && d.rota === 'responder', d.mensagem2 + ' / ' + d.cancel_op);
+});
+tenta('E2 depois de mudar de assunto, "pode cancelar" ainda cancela', () => {
+  const d = decidir({ acao: 'responder', mensagem1: 'Certo.' }, fichaE('Não tem multa.', 'pode cancelar'));
+  t('E2 depois de mudar de assunto, "pode cancelar" ainda cancela', d.acao === 'cancelar', d.acao + ' / ' + d.rota);
 });
 tenta('E2 a ficha grava a pendência', () => {
   const sql = nos['Salvar conversa e ficha'].parameters.query;
@@ -227,9 +232,18 @@ const casosE3 = [
 for (const [pend, ia, chave, desc] of casosE3) tenta(desc, () => {
   const d = decidir({ ...ia }, { pendente: pend });
   const ok = d.rota === 'humano' && !/encaix/i.test(d.mensagem1) && !d.mensagem2 && !d.mensagem3
-    && (chave === 'urgencia_grave' ? /192/.test(d.mensagem1) : (!/192/.test(d.mensagem1) && /equipe/.test(d.mensagem1)))
+    && (chave === 'urgencia_grave' ? /192/.test(d.mensagem1) : (!/192/.test(d.mensagem1) && /(equipe|Dra\. )/.test(d.mensagem1)))
+    && /^Puxa, sinto muito/.test(d.mensagem1) && !/melhor/.test(d.mensagem1)
     && /^Paciente relatou possível urgência/.test(d.motivo);
   t(desc, ok, d.rota + ' / ' + d.mensagem1 + ' / ' + d.motivo);
+});
+// 30/11: "dói?" (pergunta sobre procedimento) não é urgência; "dói pra engolir depois da extração?" é queixa grave.
+for (const [pend, esperado, desc] of [
+  ['o clareamento dói?', false, 'E3 "o clareamento dói?" não é urgência'],
+  ['vai doer colocar lente?', false, 'E3 "vai doer colocar lente?" não é urgência'],
+]) tenta(desc, () => {
+  const d = decidir({ acao: 'responder', mensagem1: 'A Dra. explica na avaliação.' }, { pendente: pend });
+  t(desc, esperado ? (d.rota === 'humano' && /192/.test(d.mensagem1)) : (d.rota === 'responder' && d.mensagem1 === 'A Dra. explica na avaliação.'), d.rota + ' / ' + d.mensagem1);
 });
 tenta('E3 aviso URGENTE quando a IA já escolheu "humano"', () => {
   const r = resultado('humano', iaEncaixe, { pendente: 'não consigo engolir direito desde ontem' });
@@ -242,7 +256,7 @@ tenta('C3 resultado "humano" por urgência traz a marca URGENTE', () => {
 });
 tenta('C3 resposta fixa quando a IA ia marcar', () => {
   const d = decidir({ acao: 'agendar', inicio: '2026-11-19T11:00:00-03:00', mensagem1: 'Marcado!' }, { pendente: 'estou com febre e dor forte' });
-  t('C3 a mensagem "Marcado!" é trocada pelo aviso de que a equipe foi chamada', !/Marcado/.test(d.mensagem1) && /equipe/.test(d.mensagem1), d.mensagem1);
+  t('C3 a mensagem "Marcado!" é trocada pelo aviso de que a equipe foi chamada', !/Marcado/.test(d.mensagem1) && /(equipe|Dra\. )/.test(d.mensagem1), d.mensagem1);
 });
 
 // ---------- C4: pausa relida antes de cada envio ----------

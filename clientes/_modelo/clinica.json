@@ -3,6 +3,8 @@
   "slug": "PREENCHER (igual ao nome da pasta, ex.: dra-vivian)",
   "nome_clinica": "PREENCHER",
   "nome_assistente": "PREENCHER (nome escolhido pela clínica)",
+  "_leia_dentista": "Nome da dentista como a assistente fala (ex.: \"Dra. Suzana\", \"Dr. Eduardo\"). Usado nas respostas fixas de dor. Vazio: \"a nossa equipe\".",
+  "dentista": "PREENCHER (ex.: Dra. Ana)",
   "cidade": "PREENCHER (aparece para a IA como 'Data e hora em <cidade> agora')",
   "fuso": "America/Sao_Paulo",
   "duracao_avaliacao_min": 60,

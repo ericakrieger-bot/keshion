@@ -7,6 +7,8 @@
   ],
   "nome_clinica": "Clínica de teste de isolamento",
   "nome_assistente": "Teste",
+  "_leia_dentista": "Nome da dentista como a assistente fala (ex.: \"Dra. Suzana\", \"Dr. Eduardo\"). Usado nas respostas fixas de dor. Vazio: \"a nossa equipe\".",
+  "dentista": "Dra. Teste",
   "cidade": "Curitiba",
   "fuso": "America/Sao_Paulo",
   "duracao_avaliacao_min": 60,
