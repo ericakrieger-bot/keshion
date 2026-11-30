@@ -171,6 +171,11 @@ PACIENTES = [
 ]
 
 
+# Paciente antigo (tarefa 84, 24/11): 8 perfis à parte, em perfis_paciente_antigo.py. Rodam com o argumento "antigos"
+# ou pelo final do telefone (901 a 908); sem argumento, ficam de fora (a rodada de sempre não muda de tamanho nem de custo).
+from perfis_paciente_antigo import PACIENTES_ANTIGOS
+
+
 class ErroTeste(RuntimeError):
     """Falha do próprio teste (SSH, SQL ou webhook): NÃO é falha da Clara e a rodada não vale."""
 
@@ -394,7 +399,10 @@ def gravar(resultados, problemas, sufixo):
 
 def main():
     filtro = sys.argv[1:]
-    escolhidos = [x for x in PACIENTES if not filtro or any(x["tel"].endswith(f) for f in filtro)]
+    if filtro == ["antigos"]:
+        escolhidos = list(PACIENTES_ANTIGOS)
+    else:
+        escolhidos = [x for x in PACIENTES + (PACIENTES_ANTIGOS if filtro else []) if not filtro or any(x["tel"].endswith(f) for f in filtro)]
     if not escolhidos:
         sys.exit("Nenhum perfil corresponde ao filtro: " + " ".join(filtro))
     tels = [p["tel"] for p in escolhidos]

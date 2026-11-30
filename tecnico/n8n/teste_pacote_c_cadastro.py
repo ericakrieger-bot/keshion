@@ -29,6 +29,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (tmp / "tecnico" / "n8n").mkdir(parents=True)
     shutil.copy(GERADOR, tmp / "tecnico" / "n8n" / "gerar_fluxos.py")
     shutil.copy(AQUI / "preparar_banco.py", tmp / "tecnico" / "n8n" / "preparar_banco.py")
+    shutil.copy(AQUI / "jev_sombra.py", tmp / "tecnico" / "n8n" / "jev_sombra.py")   # 30/11: o gerador importa o Jev (modo sombra)
     shutil.copy(AQUI / "alerta-keshion.json", tmp / "tecnico" / "n8n" / "alerta-keshion.json")
     shutil.copy(AQUI / "schema-clara.sql", tmp / "tecnico" / "n8n" / "schema-clara.sql")
     (tmp / "tecnico" / "n8n" / "segredos.local.json").write_text(json.dumps({SLUG: {"webhook_path": "caminho-falso-so-para-teste"}}), encoding="utf-8")
