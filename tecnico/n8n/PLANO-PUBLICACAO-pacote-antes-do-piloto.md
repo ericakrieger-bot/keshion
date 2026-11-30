@@ -63,7 +63,7 @@ Ids dos fluxos: demo `ClaraEnvio000001`, `ClaraAtendimento` e **novo** `ClaraLem
 
 `node teste_pacote_a.js` 42/42 · `node teste_pacote_c.js` 121/121 (demo e teste) · `node teste_validacao_data_hora.js` 61 e 32 · `node teste_jev_sombra.js` 44/44 (gerar antes com `--jev-teste` e `--sem-jev`) · `node teste_copiloto.js` 69/69 (demo e teste) · `node teste_lembretes.js` 70/70 (demo e teste) · `python teste_pacote_c_cadastro.py` 7/7 · `python teste_copiloto_cadastro.py` 19/19.
 
-## Rodada 2: correções da revisão Codex de 30/11 (AINDA NÃO publicada; precisa do OK da Erica)
+## Rodada 2: correções da revisão Codex de 30/11 (publicada em 30/11, 14h57 a 15h04 do servidor, com OK da Erica)
 
 Relatório do Codex: `tecnico/codex/revisao-codex-2026-11-30.md`. Corrigidos na branch os problemas 1, 2, 3, 4, 5, 6, 11, 13 e 14 (e o L09). Os itens 7 a 10 ficaram para a Erica decidir (agora ou no próximo pacote).
 
