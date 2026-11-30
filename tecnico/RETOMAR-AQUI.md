@@ -1,6 +1,6 @@
 # Retomar aqui (Keshion · automações da Clara)
 
-Atualizado em 26/11/2026. Ler só este arquivo para começar; abrir os outros só quando a tarefa pedir.
+Atualizado em 30/11/2026. Ler só este arquivo para começar; abrir os outros só quando a tarefa pedir.
 Histórico completo até 20/11 (pacotes A a D, resultados de cada rodada, custos): `arquivo/tecnico/RETOMAR-AQUI-ate-2026-11-20.md`.
 
 ## Onde estamos
@@ -12,14 +12,27 @@ A Clara (assistente de WhatsApp da clínica demo da Dra. Suzana) **roda no n8n p
 | Peça | Onde |
 |---|---|
 | Servidor | Contabo 169.58.41.107, `ssh -i ~/.ssh/keshion_vps root@169.58.41.107`, tudo em `/opt/keshion` (n8n 2.47.5, Postgres 16.15, Caddy 2.11.9). Detalhes: `tecnico/servidor-n8n.md` |
-| n8n | https://n8n.169-58-41-107.sslip.io · demo: `ClaraAtendimento` e `ClaraEnvio000001` · clínica fictícia de teste: `TesteAtendimento` e `TesteEnvio000001` |
+| n8n | https://n8n.169-58-41-107.sslip.io · demo: `ClaraAtendimento` e `ClaraEnvio000001` · clínica fictícia de teste: `TesteAtendimento` e `TesteEnvio000001` · novos (ainda não publicados): `ClaraLembrete001` e `TesteLembrete001` |
 | Clínicas | uma pasta por clínica em `clientes/<slug>/` com `clinica.json` (sem chaves), instruções e base. Modelo em `clientes/_modelo/`. Roteiro de clínica nova: `tecnico/n8n/CLINICA-NOVA.md` |
 | Fonte dos fluxos | `tecnico/n8n/gerar_fluxos.py <slug>` (fluxos) e `tecnico/n8n/preparar_banco.py <slug>` (banco). Saída em `tecnico/n8n/gerados/<slug>/`, fora do Git. Como a Clara está montada: `tecnico/n8n/LEIA-ME.md` |
 | Caminhos dos webhooks | secretos, um por clínica, em `tecnico/n8n/segredos.local.json` (fora do Git) |
-| Dados | Postgres, um banco por clínica (`clara` = demo, `clinica_teste` = teste). Tabelas: `pacientes`, `config`, `mensagens_recebidas`, `saidas_teste`, `reservas_horario` |
+| Dados | Postgres, um banco por clínica (`clara` = demo, `clinica_teste` = teste). Tabelas: `pacientes`, `config`, `mensagens_recebidas`, `saidas_teste`, `reservas_horario`, `jev_sombra` e, depois do Pacote antes do piloto, `lembretes` e `copiloto_pendentes` |
 | Instruções e base | `clientes/<slug>/` (demo: `instrucoes-sarah.md` e `base-clinica.md`). Depois de mudar, rodar `preparar_banco.py <slug>` e aplicar o SQL no banco da clínica |
 | Testes | lista e registro de rodadas em `tecnico/testes-checklist.md`; scripts em `tecnico/teste-ab/`. Números com prefixo `554199900` nunca saem pelo WhatsApp. **Um teste por vez e só na conversa de testes da Erica** |
 | Backup | todo dia às 03h, criptografado, no Google Drive da conta da demo (30 dias). Resultado em `/opt/keshion/backups/STATUS-BACKUP.txt`. Restauração: `tecnico/servidor-n8n.md`, seção Backup |
+
+## 30/11: Pacote antes do piloto pronto na branch (NÃO publicado)
+
+Branch `feat/pacote-antes-do-piloto`, pasta `Documents\Claude Code\keshion-wt-pacote`, 7 commits locais (sem push). Uma publicação e um teste só para as 5 partes:
+1. **Decisões de 26/11:** dor vai direto para a Dra. Suzana, sem encaixe; "dói?" separado de "estou com dor" (vale o que a pessoa sente: "dói pra engolir depois da extração?" é queixa); sem "melhore logo"; cancelar com uma confirmação só, sem perguntar de novo quando o paciente muda de assunto.
+2. **Paciente antigo:** regra S nas instruções.
+3. **Só fora do horário** e 4. **copiloto mínimo** (vieram da branch `feat/copiloto-e-fora-do-horario`, com os textos da parte 4 aprovados em 30/11). Ficam desligados até as chaves `no_horario` e `fora_do_horario` serem gravadas no banco.
+5. **Lembretes de consulta:** fluxo novo (`ClaraLembrete001` na demo, `TesteLembrete001` na clínica de teste), a cada 30 minutos, das 8h às 20h. 48 h antes (só se a consulta foi marcada há mais de 24 h), véspera às 18h (sábado 12h) e 2 h antes; aviso "Consulta sem confirmação" para a equipe uma vez. Resposta "confirmo / não vou / remarcar" decidida no atendimento: avaliação da Clara segue o cancelar de hoje; consulta da equipe vai para a equipe. Tabela nova `lembretes` e colunas `lembrete_evento` e `lembrete_em` na ficha. Liga e desliga por `clinica.json` (`lembretes.ligado`) ou pela chave `lembretes` na `config`. Plano: `tecnico/n8n/PLANO-LEMBRETES.md`.
+
+- **Testes locais (todos passaram):** Pacote A 42/42, Pacote C 121/121 (demo e teste), data e hora 61 e 32, Jev 44/44, copiloto 69/69, lembretes 70/70 (demo e teste), cadastro 7/7 e 19/19. O SQL novo **não** rodou num Postgres (o PC não tem): a clínica de teste vai primeiro.
+- **Publicação (com OK da Erica):** `tecnico/n8n/PLANO-PUBLICACAO-pacote-antes-do-piloto.md`. SQL antes do import (o atendimento novo lê as colunas novas). Clínica de teste primeiro. A demo envia de verdade: olhar os 3 próximos dias da agenda antes de ligar os lembretes.
+- **Teste depois da publicação:** `tecnico/teste-ab/PROMPT-TESTE-pacote-antes-do-piloto.md` (5 partes, 8 antigos, 22 perfis com meta 7, copiloto na clínica de teste, lembretes ao vivo entre 18h e 19h30).
+- **Falta:** OK para juntar na main, push e publicar; renovar o Google (~02/12) antes; revisão do Codex; a dentista escrever as respostas "Dói?" por procedimento (hoje a base tem um texto geral).
 
 ## 26/11, 07h22 do servidor: correção do cancelar e Jev em modo sombra publicados (demo e clínica de teste)
 
