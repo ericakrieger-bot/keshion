@@ -1,6 +1,6 @@
 # Plano de publicação: Pacote antes do piloto (30/11/2026)
 
-Branch `feat/pacote-antes-do-piloto` (pasta `Documents\Claude Code\keshion-wt-pacote`). **Nada disto está no ar.** Juntar na `main` e publicar só com o OK da Erica. Publicar com import e publish: **nunca reiniciar o n8n**.
+Branch `feat/pacote-antes-do-piloto` (pasta `Documents\Claude Code\keshion-wt-pacote`). **Publicado em 30/11, das 08h03 às 08h38 do servidor, com o OK da Erica** (registro em `tecnico/RETOMAR-AQUI.md`). Publicar com import e publish: **nunca reiniciar o n8n**.
 
 ## Em 4 linhas
 

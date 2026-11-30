@@ -3,6 +3,21 @@
 Atualizado em 30/11/2026. Ler só este arquivo para começar; abrir os outros só quando a tarefa pedir.
 Histórico completo até 20/11 (pacotes A a D, resultados de cada rodada, custos): `arquivo/tecnico/RETOMAR-AQUI-ate-2026-11-20.md`.
 
+## Decisão da Erica em 27/11: piloto sem data e "Pacote antes do piloto" (vale sobre as datas abaixo; o pacote foi publicado em 30/11, bloco abaixo)
+
+- **O piloto de 01/12 foi adiado e está sem data**: ainda não há clínica combinada (Vivian sem data de reunião; convite plano B em rascunho). Onde este arquivo fala em "até 30/11", "publicação de 27/11" ou "piloto de 01 a 31/12", leia como plano antigo.
+- **Um pacote só, com uma publicação e um teste ao vivo.** As correções são feitas uma a uma no PC, cada uma com o seu teste local; depois sai uma publicação única na demo e na clínica de teste, e uma rodada ao vivo na conversa de testes (os 22 perfis como marco, meta de média 7). Ao vivo, repetir só o caso que falhar.
+- **O que entra no pacote (5 partes):**
+  1. As decisões de 26/11 (seção abaixo): dor sem oferta de encaixe, "dói?" separado de "estou com dor", sem "melhore logo", cancelar com uma confirmação só.
+  2. Confirmação e lembrete de consulta (48 h, véspera e 2 h antes). Ainda não existe código: é a única parte nova.
+  3. Modo "só fora do horário" (branch `feat/copiloto-e-fora-do-horario`, commits 26a8539 e dff56d6).
+  4. Copiloto mínimo (mesma branch).
+  5. Regra de paciente antigo, regra S, com 8 perfis de teste (branch `feat/paciente-antigo`, commit c9e62cc).
+- **O que sai do pacote:** os lembretes de orçamento (dias 3, 10, 17 e 30) voltam depois (proposta de prazo 20/12 para a tarefa 29). O Jev segue só em modo sombra até 03/12, sem mudar nada no ar.
+- **Atenção técnica:** as duas branches nasceram antes do Pacote E e do Jev (bases 50f32d6 e 7f0cf5d). O `gerar_fluxos.py` mudou nos dois lados (cerca de 280 linhas cada), então juntar a branch do copiloto à `main` vai dar conflito e precisa de cuidado.
+- **Quando:** a conversa técnica começa em 29/11, depois das 19h (Opus, effort alto), com o prompt `tecnico/n8n/PROMPT-TECNICA-29-11-pacote-antes-do-piloto.md`.
+- **Antes do teste ao vivo:** o Google Agenda da demo vence por volta de 02/12 (tarefa 98: publicar o app do Google e reconectar).
+
 ## Onde estamos
 
 A Clara (assistente de WhatsApp da clínica demo da Dra. Suzana) **roda no n8n próprio desde 12/11/2026**. O Make está desativado (cenários só desligados; cópias em `arquivo/make/`). **Desde 17/11, cada clínica tem banco, fluxos e credenciais próprios**, gerados a partir de um arquivo por clínica.
@@ -12,18 +27,24 @@ A Clara (assistente de WhatsApp da clínica demo da Dra. Suzana) **roda no n8n p
 | Peça | Onde |
 |---|---|
 | Servidor | Contabo 169.58.41.107, `ssh -i ~/.ssh/keshion_vps root@169.58.41.107`, tudo em `/opt/keshion` (n8n 2.47.5, Postgres 16.15, Caddy 2.11.9). Detalhes: `tecnico/servidor-n8n.md` |
-| n8n | https://n8n.169-58-41-107.sslip.io · demo: `ClaraAtendimento` e `ClaraEnvio000001` · clínica fictícia de teste: `TesteAtendimento` e `TesteEnvio000001` · novos (ainda não publicados): `ClaraLembrete001` e `TesteLembrete001` |
+| n8n | https://n8n.169-58-41-107.sslip.io · demo: `ClaraAtendimento` e `ClaraEnvio000001` · clínica fictícia de teste: `TesteAtendimento` e `TesteEnvio000001` · lembretes (desde 30/11): `ClaraLembrete001` e `TesteLembrete001` |
 | Clínicas | uma pasta por clínica em `clientes/<slug>/` com `clinica.json` (sem chaves), instruções e base. Modelo em `clientes/_modelo/`. Roteiro de clínica nova: `tecnico/n8n/CLINICA-NOVA.md` |
 | Fonte dos fluxos | `tecnico/n8n/gerar_fluxos.py <slug>` (fluxos) e `tecnico/n8n/preparar_banco.py <slug>` (banco). Saída em `tecnico/n8n/gerados/<slug>/`, fora do Git. Como a Clara está montada: `tecnico/n8n/LEIA-ME.md` |
 | Caminhos dos webhooks | secretos, um por clínica, em `tecnico/n8n/segredos.local.json` (fora do Git) |
-| Dados | Postgres, um banco por clínica (`clara` = demo, `clinica_teste` = teste). Tabelas: `pacientes`, `config`, `mensagens_recebidas`, `saidas_teste`, `reservas_horario`, `jev_sombra` e, depois do Pacote antes do piloto, `lembretes` e `copiloto_pendentes` |
+| Dados | Postgres, um banco por clínica (`clara` = demo, `clinica_teste` = teste). Tabelas: `pacientes`, `config`, `mensagens_recebidas`, `saidas_teste`, `reservas_horario`, `jev_sombra`, `lembretes` e `copiloto_pendentes` |
 | Instruções e base | `clientes/<slug>/` (demo: `instrucoes-sarah.md` e `base-clinica.md`). Depois de mudar, rodar `preparar_banco.py <slug>` e aplicar o SQL no banco da clínica |
 | Testes | lista e registro de rodadas em `tecnico/testes-checklist.md`; scripts em `tecnico/teste-ab/`. Números com prefixo `554199900` nunca saem pelo WhatsApp. **Um teste por vez e só na conversa de testes da Erica** |
 | Backup | todo dia às 03h, criptografado, no Google Drive da conta da demo (30 dias). Resultado em `/opt/keshion/backups/STATUS-BACKUP.txt`. Restauração: `tecnico/servidor-n8n.md`, seção Backup |
 
-## 30/11: Pacote antes do piloto pronto na branch (NÃO publicado)
+## 30/11, 08h03 a 08h38 do servidor: Pacote antes do piloto PUBLICADO (demo e clínica de teste)
 
-Branch `feat/pacote-antes-do-piloto`, pasta `Documents\Claude Code\keshion-wt-pacote`, 7 commits locais (sem push). Uma publicação e um teste só para as 5 partes:
+- **Publicado com OK da Erica**, a partir da branch `feat/pacote-antes-do-piloto` (pasta `Documents\Claude Code\keshion-wt-pacote`), sem reiniciar o n8n. SQL aplicado em `clinica_teste` e `clara` (tabelas `lembretes` e `copiloto_pendentes`, colunas `lembrete_evento` e `lembrete_em`, instruções e base novas; anteriores em `_instrucoes_anterior_20261130` e `_base_anterior_20261130`). Fluxos importados e publicados: `TesteEnvio000001`, `TesteAtendimento`, `TesteLembrete001` (novo), `ClaraEnvio000001`, `ClaraAtendimento`, `ClaraLembrete001` (novo).
+- **Conferência:** uma mensagem de teste em cada clínica (finais 971 e 972) respondida certo; rodada do `TesteLembrete001` às 08h36 sem erro, leu a agenda (a mesma da demo) e só achou número de teste (final 805), nenhum real. Por isso `config.lembretes = sim` na demo (a demo envia de verdade).
+- **Voltar atrás:** cópias de 30/11 às 08h03 em `/opt/keshion/versoes/<slug>/` (`TesteEnvio000001-20261130-0803.json`, `TesteAtendimento-...`, `ClaraEnvio000001-...`, `ClaraAtendimento-...`): import e publish, sem reiniciar. Lembretes: `config.lembretes = nao` ou `n8n unpublish:workflow --id=ClaraLembrete001`.
+- **Lição da publicação:** arquivo copiado para dentro do contêiner com permissão 600 de root dá `EACCES` no import; fazer `chown node` no contêiner antes do import.
+- **Próximo:** teste ao vivo na conversa de testes com `tecnico/teste-ab/PROMPT-TESTE-pacote-antes-do-piloto.md`; antes, renovar o Google (~02/12). Revisão do Codex sobre o pacote.
+
+Uma publicação e um teste só para as 5 partes:
 1. **Decisões de 26/11:** dor vai direto para a Dra. Suzana, sem encaixe; "dói?" separado de "estou com dor" (vale o que a pessoa sente: "dói pra engolir depois da extração?" é queixa); sem "melhore logo"; cancelar com uma confirmação só, sem perguntar de novo quando o paciente muda de assunto.
 2. **Paciente antigo:** regra S nas instruções.
 3. **Só fora do horário** e 4. **copiloto mínimo** (vieram da branch `feat/copiloto-e-fora-do-horario`, com os textos da parte 4 aprovados em 30/11). Ficam desligados até as chaves `no_horario` e `fora_do_horario` serem gravadas no banco.
@@ -32,11 +53,11 @@ Branch `feat/pacote-antes-do-piloto`, pasta `Documents\Claude Code\keshion-wt-pa
 - **Testes locais (todos passaram):** Pacote A 42/42, Pacote C 121/121 (demo e teste), data e hora 61 e 32, Jev 44/44, copiloto 69/69, lembretes 70/70 (demo e teste), cadastro 7/7 e 19/19. O SQL novo **não** rodou num Postgres (o PC não tem): a clínica de teste vai primeiro.
 - **Publicação (com OK da Erica):** `tecnico/n8n/PLANO-PUBLICACAO-pacote-antes-do-piloto.md`. SQL antes do import (o atendimento novo lê as colunas novas). Clínica de teste primeiro. A demo envia de verdade: olhar os 3 próximos dias da agenda antes de ligar os lembretes.
 - **Teste depois da publicação:** `tecnico/teste-ab/PROMPT-TESTE-pacote-antes-do-piloto.md` (5 partes, 8 antigos, 22 perfis com meta 7, copiloto na clínica de teste, lembretes ao vivo entre 18h e 19h30).
-- **Falta:** OK para juntar na main, push e publicar; renovar o Google (~02/12) antes; revisão do Codex; a dentista escrever as respostas "Dói?" por procedimento (hoje a base tem um texto geral).
+- **Falta:** juntar na main e push; renovar o Google (~02/12) antes do teste; revisão do Codex; a dentista escrever as respostas "Dói?" por procedimento (hoje a base tem um texto geral); a base ainda diz "Confirmação e lembretes automáticos: ainda não estão ativos nesta clínica" (trocar pelo texto novo, com OK da Erica).
 
 ## 26/11, 07h22 do servidor: correção do cancelar e Jev em modo sombra publicados (demo e clínica de teste)
 
-O "Jeito 1" aprovado pela Erica em 26/11: uma publicação só e um teste só. **Teste rodado em 26/11 (07h31 a 08h18): passou** (casos 1 e 6, 3 urgências, 2 controles, Júlia sem loop com nota 6, Jev 25 de 25). Registro em `tecnico/testes-checklist.md`; conversas e quadro do Jev em `arquivo/testes-2026-11/cancelar-jev-20261126-casos-manuais.md`. **Próximo:** commit do Pacote E e do Jev (conversa técnica, com OK) e revisão do Codex.
+O "Jeito 1" aprovado pela Erica em 26/11: uma publicação só e um teste só. **Teste rodado em 26/11 (07h31 a 08h18): passou** (casos 1 e 6, 3 urgências, 2 controles, Júlia sem loop com nota 6, Jev 25 de 25). Registro em `tecnico/testes-checklist.md`; conversas e quadro do Jev em `arquivo/testes-2026-11/cancelar-jev-20261126-casos-manuais.md`. **Próximo:** revisão do Codex (os commits do Pacote E e do Jev já foram feitos em 26/11 à noite e estão no GitHub).
 - **A olhar:** pendência não gravada quando a Clara pergunta "manter ou cancelar?"; Júlia com "dói? + sensibilidade" tratado como dor; "dói pra engolir depois da extração?" ainda promete encaixe, e o Jev lê como pergunta (não ligar o "dói?" sem ajustar); Jev não opina no cancelar quando a última fala da Clara não tem "?".
 
 - **O que entrou** ("Decidir a ação" em `tecnico/n8n/gerar_fluxos.py`):
@@ -48,7 +69,7 @@ O "Jeito 1" aprovado pela Erica em 26/11: uma publicação só e um teste só. *
 - **Testes locais:** `teste_pacote_c.js` 118 de 118 (demo e clínica de teste), `teste_pacote_a.js` 42 de 42, `teste_validacao_data_hora.js` 61 e 32, `teste_jev_sombra.js` 43 de 43. Para o do Jev: `python gerar_fluxos.py clinica-demo`, depois com `--jev-teste` e com `--sem-jev` (novo em 26/11: a demo já tem a credencial).
 - **No servidor:** `ClaraAtendimento` e `TesteAtendimento` com `active` true, 5 nós do Jev e log sem erro. O envio não mudou e não foi publicado. Tabela `jev_sombra` com 0 linhas nos dois bancos antes do teste; 25 linhas na demo depois dele (não apagar, são a comparação).
 - **Voltar atrás:** reimportar `/opt/keshion/versoes/clinica-demo/ClaraAtendimento-20261126-0722.json` e `/opt/keshion/versoes/clinica-teste/TesteAtendimento-20261126-0722.json` (import e publish, sem reiniciar).
-- **Commits (o teste passou; falta o OK):** dois, um do Pacote E e um do Jev. Código ainda não commitado.
+- **Commits (feitos em 26/11 à noite, já no GitHub, `origin/main`):** `76de5dc` (Pacote E parte 1: cancelar com pendência na ficha, urgência com resposta fixa e só português) e `553c004` (Jev em modo sombra, grava em `jev_sombra` sem mudar a resposta).
 - Histórico: o teste de 25/11 à noite falhou nos casos 1 e 6 e na Júlia (detalhes em `tecnico/testes-checklist.md`, rodada de 25/11).
 
 ## Decisões da Erica em 26/11, depois do teste (ainda NÃO implementadas)
@@ -76,7 +97,7 @@ Servidor seguro e backup externo; Clara no n8n com fila, ficha, Google Agenda (m
 5. **Com OK:** instalar no servidor o `backup-postgres.sh` novo (Pacote D1). Teste: `tecnico/teste-ab/PROMPT-TESTE-19-11-pacote-d.md`.
 6. **Com OK, antes do 1º piloto:** passar a demo e a clínica de teste para o usuário `_app` do banco (B7). Incluir a tabela `jev_sombra` nas permissões do `_app`.
 
-## Antes do 1º piloto com clínica conhecida (até 30/11)
+## Antes do 1º piloto com clínica conhecida (data em aberto desde 27/11; itens 2 e 3 publicados em 30/11 no Pacote antes do piloto)
 
 1. ✅ Estrutura por clínica (17/11) e backup fora do servidor (18/11).
 2. **Modo "só fora do horário" e copiloto:** em construção na branch `feat/copiloto-e-fora-do-horario`, na pasta `Documents\Claude Code\keshion-wt-copiloto` (trabalho guardado em commit em 22/11, sem publicar). Plano aprovado pela Erica em 22/11: `tecnico/n8n/PLANO-COPILOTO.md` (nessa branch). O "só fora do horário" vai na publicação de 27/11; o copiloto é a versão mínima (3 dias úteis, "ok" ou correção) para a semana 2.
