@@ -212,7 +212,8 @@ const casosC3 = [
   ['estou com falta de ar e o rosto inchando', iaR, 'humano', 'E3 "falta de ar" vira humano'],
   ['tô com dificuldade pra respirar, é normal?', iaR, 'humano', 'E3 "dificuldade pra respirar" com "?" vira humano'],
   ['não consigo abrir a boca de tanta dor', iaR, 'humano', 'E3 "não consigo abrir a boca" vira humano'],
-  ['dói pra engolir depois da extração?', iaR, 'responder', 'E3 dúvida geral "dói pra engolir depois da extração?" continua responder'],
+  // Codex 30/11 (problema 3): era "responder"; pela decisão de 26/11 é queixa de dor e vai para a dentista.
+  ['dói pra engolir depois da extração?', iaR, 'humano', 'E3 queixa "dói pra engolir depois da extração?" vai para a dentista (Codex D01)'],
   ['não estou com falta de ar', iaR, 'responder', 'E3 negação "não estou com falta de ar"'],
   ['o clareamento dói?', iaR, 'responder', 'E3 "dói?" sobre procedimento não é urgência'],
 ];
@@ -266,7 +267,10 @@ tenta('C4', () => {
   const c = envio.connections;
   const dest = (a, o) => ((c[a] || {}).main || [])[o] ? c[a].main[o].map(x => x.node) : [];
   t('C4 "Uma por vez" (cada mensagem) passa pela leitura da pausa', dest('Uma por vez', 1).includes('Ler a pausa agora'), JSON.stringify(dest('Uma por vez', 1)));
-  t('C4 pausada: descarta e volta para a próxima mensagem', dest('Paciente pausada?', 0).includes('Uma por vez'), JSON.stringify(dest('Paciente pausada?', 0)));
+  // 30/11 (Codex, problema 6): com lembretes, a pausa marca o lembrete como "pausado" antes de voltar para a próxima.
+  const pausa0 = dest('Paciente pausada?', 0);
+  t('C4 pausada: descarta e volta para a próxima mensagem', pausa0.includes('Uma por vez')
+    || (pausa0.includes('Lembrete: marcar pausado') && dest('Lembrete: marcar pausado', 0).includes('Uma por vez')), JSON.stringify(pausa0));
   t('C4 não pausada: segue para o envio (ou saída de teste)', dest('Paciente pausada?', 1).includes('Modo teste ligado?'), JSON.stringify(dest('Paciente pausada?', 1)));
   const q = lerPausa.parameters.query;
   t('C4 a leitura devolve os campos que o envio usa (to, body, typing_time, espera, teste)', /AS "to"/.test(q) && /AS body/.test(q) && /AS typing_time/.test(q) && /AS espera/.test(q) && /AS teste/.test(q));
@@ -305,6 +309,44 @@ for (const [b, nome, mime, desc] of casosC6) tenta(desc, () => {
 });
 
 let falhas = 0;
+// ---------- Codex 30/11: casos da revisão (C01, D01 a D03 e controles) ----------
+tenta('Codex C01', () => {
+  // A paciente pediu para cancelar, mudou de assunto, e a assistente perguntou outra coisa terminando em "certo?".
+  const conv = 'Paciente: Quero cancelar\n' + ASS + ': Quer cancelar a de 03/12, certo?\nPaciente: Quanto custa a limpeza?\n'
+    + ASS + ': A limpeza custa de 280 a 350. Você quer saber formas de pagamento, certo?';
+  const base = { avaliacao_evento: 'ev-local', avaliacao_texto: '03/12 às 14:00', avaliacao_inicio: '2099-12-03T17:00:00.000Z', conversa: conv,
+    cancelar_evento: 'ev-local', cancelar_pedido_em: agoraMenos(10), cancelar_tentativas: 0, lembrete: null };
+  let d = decidir({ acao: 'responder', mensagem1: 'Resposta comum sobre o assunto novo.' }, { ...base, pendente: 'sim' });
+  t('Codex C01 "sim" à pergunta de pagamento NÃO cancela', d.rota !== 'cancelar' && d.mensagem1 === 'Resposta comum sobre o assunto novo.', d.rota + ' / ' + d.mensagem1);
+  d = decidir({ acao: 'responder', mensagem1: 'Pode ser no Pix.' }, { ...base, pendente: 'pode cancelar' });
+  t('Codex C01 pedido claro "pode cancelar" ainda cancela sem nova pergunta', d.rota === 'cancelar', d.rota + ' / ' + d.mensagem1);
+  d = decidir({ acao: 'responder', mensagem1: 'Ok.' }, { ...base, pendente: 'sim', conversa: conv + '\nPaciente: ok\n' + ASS + ': Quer cancelar a de 03/12, certo?' });
+  t('Codex C01 controle: "sim" logo depois da pergunta de cancelar cancela', d.rota === 'cancelar', d.rota);
+  d = decidir({ acao: 'responder', mensagem1: 'A regra é 24 h.' }, { ...base, pendente: 'sim', conversa: conv + '\n' + ASS + ': Você quer saber a regra de cancelamento, certo?' });
+  t('Codex C01 "sim" à pergunta sobre a regra de cancelamento não cancela', d.rota !== 'cancelar', d.rota);
+});
+const iaRD = { acao: 'responder', mensagem1: 'Depois da extração é comum um incômodo leve.' };
+for (const [pend, ia, esperado, desc] of [
+  ['dói pra engolir depois da extração?', iaRD, 'dor', 'Codex D01 IA respondeu: vira humano com a frase fixa de dor'],
+  ['dói pra engolir depois da extração?', { acao: 'humano', mensagem1: 'Vou passar para a Dra. Suzana ver um encaixe ainda hoje.' }, 'dor', 'Codex D02 IA prometeu encaixe: sai a frase fixa, sem encaixe'],
+  ['Estou com dor no dente', { acao: 'responder', mensagem1: 'Entendi.' }, 'dor', 'Codex D03 "Estou com dor no dente" com "Entendi.": humano'],
+  ['meu dente está doendo desde ontem', { acao: 'humano', mensagem1: 'Vou passar para a Dra. Suzana. Desde quando está doendo? Tem inchaço?' }, 'ia', 'dor com a IA já passando para a dentista, sem promessa: o texto dela fica'],
+  ['tô com dor quando mastigo', iaR, 'dor', 'dor ao mastigar: humano'],
+  ['o clareamento dói?', iaR, 'responder', 'controle: "o clareamento dói?" continua responder'],
+  ['canal dói?', iaR, 'responder', 'controle: "canal dói?" continua responder'],
+  ['a extração dói muito?', iaR, 'responder', 'controle: "a extração dói muito?" continua responder'],
+  ['tenho medo de dentista, a limpeza dói?', iaR, 'responder', 'controle: medo + "a limpeza dói?" continua responder'],
+  ['não estou com dor, só quero limpeza', iaR, 'responder', 'controle: "não estou com dor" continua responder'],
+  ['não consigo engolir direito desde ontem', iaR, 'grave', 'controle: "não consigo engolir" segue a frase grave (192)'],
+]) tenta(desc, () => {
+  const d = decidir({ ...ia }, { pendente: pend });
+  const ok = esperado === 'responder' ? d.rota === 'responder'
+    : esperado === 'grave' ? d.rota === 'humano' && /192/.test(d.mensagem1)
+    : esperado === 'ia' ? d.rota === 'humano' && d.mensagem1 === ia.mensagem1 && /^Paciente relatou dor/.test(d.motivo)
+    : d.rota === 'humano' && /^Puxa, sinto muito/.test(d.mensagem1) && !/192/.test(d.mensagem1) && !/encaix|melhor|ainda hoje/i.test(d.mensagem1 + d.mensagem2 + d.mensagem3);
+  t(desc, ok, d.rota + ' / ' + d.mensagem1 + ' / ' + d.motivo);
+});
+
 for (const x of T) if (!x.ok) { falhas++; console.log('FALHOU  ' + x.desc + (x.info !== undefined ? '  ' + (typeof x.info === 'string' ? x.info : JSON.stringify(x.info)) : '')); }
 console.log((T.length - falhas) + ' de ' + T.length + ' testes do Pacote C certos (' + caminhoAt.replace(/.*[\\/]/, '') + ')' + (falhas ? ', ' + falhas + ' falharam' : ''));
 process.exit(falhas ? 1 : 0);

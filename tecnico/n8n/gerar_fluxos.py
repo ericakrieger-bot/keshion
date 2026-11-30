@@ -146,6 +146,17 @@ GCAL_EVENTOS = GCAL + "/calendars/" + urllib.parse.quote(CALENDARIO, safe="@") +
 # 30/11 (Pacote antes do piloto): nome da dentista nas respostas fixas de dor ("Dra. Suzana"). Vazio: "a nossa equipe".
 DENTISTA = str(CLI.get("dentista") or "").strip()
 PARA_DENTISTA = ("para o " if re.match(r"(?i)dr\.?\s", DENTISTA) else "para a ") + DENTISTA if DENTISTA else "para a nossa equipe"
+
+
+def texto_seguro(v):
+    # Codex 30/11 (problema 14): nomes entram dentro de textos entre aspas simples no JavaScript e no SQL dos fluxos.
+    # "Dr. D'Ávila" quebrava o código: o apóstrofo vira o tipográfico (’) e barra invertida e quebra de linha saem.
+    return re.sub(r"[\\\r\n`]", " ", str(v)).replace("'", "’")
+
+
+PARA_DENTISTA = texto_seguro(PARA_DENTISTA)
+CIDADE = texto_seguro(CIDADE)
+ASSISTENTE = texto_seguro(ASSISTENTE)
 TROCAS = {"__FUSO__": TZ, "__PARA_DENTISTA__": PARA_DENTISTA, "__CIDADE__": CIDADE, "__ASSISTENTE__": ASSISTENTE, "__CALENDARIO__": CALENDARIO,
           "__DURACAO_MS__": str(DURACAO_MS), "__CANAL__": CANAL_WHAPI,
           "__REGRAS__": json.dumps(REGRAS_AGENDA, ensure_ascii=False),
@@ -281,8 +292,10 @@ for (const it of pedidos) {
   const ms = [j.m1, j.m2, j.m3].map(x => (x == null ? '' : String(x)).trim()).filter(Boolean);
   ms.forEach((body, i) => {
     const typing = j.sem_digitar ? 1 : Math.min(50, Math.max(4, Math.round(body.length / 4)));
+    // Lembrete (Codex 30/11, problema 6): a chave do lembrete vai na última mensagem, para o Envio marcar o resultado.
+    const lem = i === ms.length - 1 && j.lem_evento ? { lem_evento: String(j.lem_evento), lem_tipo: String(j.lem_tipo || ''), lem_inicio: String(j.lem_inicio || '') } : {};
     saida.push({ json: { to: phone, body, typing_time: typing,
-      espera: i < ms.length - 1 ? typing + 1 : 1, teste } });
+      espera: i < ms.length - 1 ? typing + 1 : 1, teste, ...lem } });
   });
 }
 return saida;
@@ -306,19 +319,38 @@ http(E, "Avisar a Keshion da falha", "POST", "https://gate.whapi.cloud/messages/
      body_expr="{ to: '" + AVISO_FALHA_ENVIO + "', typing_time: 1, body: '⚠️ Aviso Keshion (" + SLUG + "): uma mensagem da __ASSISTENTE__ para a paciente não saiu pelo WhatsApp da clínica. Código do erro: ' + String(($json.error && ($json.error.httpCode || $json.error.code || $json.error.name)) || 'sem código').replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 30) + '. Execução: ' + $execution.id + '.' }")
 espera(E, "Esperar a mensagem sair", "={{ $('Uma por vez').item.json.espera }}", (1580, 0))
 
+if LEMBRETES:
+    # Codex 30/11 (problema 6): depois de cada tentativa, o lembrete sai de "pendente" para "enviado" (ou "aviso"), "falha" ou
+    # "pausado"; só no "enviado" a fala entra na conversa e a ficha passa a esperar a resposta. Mensagem comum: não muda nada.
+    import lembretes as _lem
+    _chave = ("$('Uma por vez').item.json.lem_evento || '', $('Uma por vez').item.json.lem_tipo || '', "
+              "$('Uma por vez').item.json.lem_inicio || ''")
+    pg(E, "Lembrete: marcar enviado", _lem.MARCAR_ENVIO_SQL, "[ " + _chave + ", 'enviado' ]", (1340, -50), onError="continueRegularOutput")
+    pg(E, "Lembrete: marcar falha", _lem.MARCAR_ENVIO_SQL, "[ " + _chave + ", 'falha' ]", (1460, 300), onError="continueRegularOutput")
+    pg(E, "Lembrete: marcar pausado", _lem.MARCAR_ENVIO_SQL, "[ " + _chave + ", 'pausado' ]", (990, 300), onError="continueRegularOutput")
+
 E.link("Recebe pedido de envio", "Modo teste?")
 E.link("Modo teste?", "Montar mensagens")
 E.link("Montar mensagens", "Uma por vez")
 E.link("Uma por vez", "Ler a pausa agora", out=1)
 E.link("Ler a pausa agora", "Paciente pausada?")
-E.link("Paciente pausada?", "Uma por vez", out=0)      # pausada: descarta esta mensagem e passa à próxima
+if LEMBRETES:
+    E.link("Paciente pausada?", "Lembrete: marcar pausado", out=0)   # pausada: descarta esta mensagem e passa à próxima
+    E.link("Lembrete: marcar pausado", "Uma por vez")
+else:
+    E.link("Paciente pausada?", "Uma por vez", out=0)      # pausada: descarta esta mensagem e passa à próxima
 E.link("Paciente pausada?", "Modo teste ligado?", out=1)
 E.link("Modo teste ligado?", "Guardar saída de teste", out=0)
 E.link("Modo teste ligado?", "Enviar pelo WhatsApp (digitando)", out=1)
-E.link("Guardar saída de teste", "Esperar a mensagem sair")
-E.link("Enviar pelo WhatsApp (digitando)", "Esperar a mensagem sair", out=0)
+_ok = "Lembrete: marcar enviado" if LEMBRETES else "Esperar a mensagem sair"
+_falha = "Lembrete: marcar falha" if LEMBRETES else "Esperar a mensagem sair"
+E.link("Guardar saída de teste", _ok)
+E.link("Enviar pelo WhatsApp (digitando)", _ok, out=0)
 E.link("Enviar pelo WhatsApp (digitando)", "Avisar a Keshion da falha", out=1)
-E.link("Avisar a Keshion da falha", "Esperar a mensagem sair")
+E.link("Avisar a Keshion da falha", _falha)
+if LEMBRETES:
+    E.link("Lembrete: marcar enviado", "Esperar a mensagem sair")
+    E.link("Lembrete: marcar falha", "Esperar a mensagem sair")
 E.link("Esperar a mensagem sair", "Uma por vez")
 
 # Trecho comum (Pacote A, 18/11; só português desde 25/11): frases fixas e palavras de urgência.
@@ -372,7 +404,9 @@ const FRASES = {
     // 30/11 (lembretes, textos aprovados pela Erica): respostas fixas ao lembrete de consulta.
     lembrete_confirmado: t => 'Confirmado! Te esperamos ' + t + '.',
     lembrete_nao_vai: 'Tudo bem, vou avisar a nossa equipe para liberar o horário. Quer que a gente remarque?',
-    lembrete_remarcar: 'Claro! Qual dia e período (manhã ou tarde) ficam melhores para você? Vou passar para a nossa equipe confirmar.' }
+    lembrete_remarcar: 'Claro! Qual dia e período (manhã ou tarde) ficam melhores para você? Vou passar para a nossa equipe confirmar.',
+    // Codex 30/11 (problema 2): resposta ao lembrete que pode ser de outro assunto. Na dúvida, pergunta (texto a aprovar pela Erica).
+    lembrete_duvida: t => 'Só para eu entender: você consegue vir à sua consulta ' + t + '?' }
 };
 // Lembretes (30/11): "na quinta, às 14h" no fuso da clínica.
 function diaHora(iso) {
@@ -389,6 +423,42 @@ function lembretePendente(f) {
   const l = f && f.lembrete;
   return !!l && typeof l === 'object' && !!f.lembrete_evento && l.evento === f.lembrete_evento && l.status === 'enviado'
     && !!f.lembrete_em && Date.now() - new Date(f.lembrete_em).getTime() < 86400000 && new Date(l.inicio) > new Date();
+}
+// Codex 30/11 (problema 4): resposta "não vou" ou "remarcar" já gravada pode ser desfeita por uma confirmação clara
+// nas 24 h do lembrete (a paciente mudou de ideia). A ficha continua apontando o lembrete nesses casos.
+function lembreteReabrivel(f) {
+  const l = f && f.lembrete;
+  return !!l && typeof l === 'object' && !!f.lembrete_evento && l.evento === f.lembrete_evento && ['nao_vai', 'remarcar'].includes(l.status)
+    && !!f.lembrete_em && Date.now() - new Date(f.lembrete_em).getTime() < 86400000 && new Date(l.inicio) > new Date();
+}
+// Última fala da assistente na conversa (a conversa guarda "__ASSISTENTE__: ..." e "Paciente: ...", uma fala por linha).
+function ultimaFalaAssistente(c) {
+  const s = String(c || '');
+  const re = /(^|\n)__ASSISTENTE__: /g;
+  let i = -1, m;
+  while ((m = re.exec(s))) i = m.index + m[0].length;
+  return i < 0 ? '' : s.slice(i).split('\nPaciente:')[0];
+}
+// Codex 30/11 (problema 3): queixa de dor é diferente de pergunta de procedimento ("o clareamento dói?").
+// Queixa: relato em primeira pessoa ("estou com dor", "meu dente dói"), dor ligada ao corpo agora ("dói pra engolir",
+// "dói quando mastigo") ou dor depois de um procedimento ("dói depois da extração?"). Negação ("não estou com dor") não conta.
+function ehQueixaDor(texto) {
+  const t = norm(texto);
+  const DOR = /\b(dor|dores|doendo|doi|doeu|doem|dolorid\w*|latej\w*|pontada\w*|sensibilidade|sensivel)\b/g;
+  let achou = false;
+  for (const m of t.matchAll(DOR)) {
+    const antes = t.slice(0, m.index).split(/[.!?;,\n]|\b(?:mas|porem|embora)\b/).pop();
+    if (!NEGACAO.test(antes) && !/\bsem\s*$/.test(antes)) { achou = true; break; }
+  }
+  if (!achou) return false;
+  const DORX = '(dor|dores|doendo|doi|doem|doeu|dolorid\\w*|latej\\w*|pontada\\w*|sensibilidade|sensivel)';
+  const relato = new RegExp('\\b(estou|to|ta|esta|estava|fiquei|ficou|continua|comecou|comecei|sinto|sentindo|tenho|tive|piorou|com)\\s+(\\w+\\s+){0,2}' + DORX).test(t)
+    || new RegExp('\\b(meu|minha|meus|minhas)\\s+(\\w+\\s+){0,3}(esta\\s+|ta\\s+|continua\\s+)?' + DORX).test(t)
+    || new RegExp(DORX + '\\b[^.!?]{0,30}\\b(desde|ontem|anteontem|hoje|agora|faz \\d|ha \\d|\\d+ dias)\\b').test(t);
+  const corpo = /\b(doi|doendo|dor|doem|doeu)\b[^.!?]{0,20}\b(pra|para|ao|quando|se|na hora de)\s+(engolir|mastigar|morder|abrir|fechar|escovar|comer|beber|falar|respirar|encostar)/.test(t);
+  const depois = /\b(depois|apos|desde)\s+(d[aoe]s?\s+|que\s+)?(minha\s+|meu\s+)?(extra\w*|tir\w*|arranc\w*|cirurgia|canal|obtura\w*|restaura\w*|implante|siso)/.test(t);
+  // Pergunta geral de procedimento, sem relato: "o clareamento dói?", "canal dói?", "dói fazer extração?" (não é queixa).
+  return relato || corpo || depois;
 }
 // Data da avaliação (texto já guardado na ficha).
 function quandoLg(iso, lg, padrao) { return padrao || 'que está marcada'; }
@@ -803,25 +873,64 @@ if (copiloto && ['agendar', 'remarcar', 'cancelar'].includes(ia.acao)) {
 // Parte 5 (30/11, lembretes): resposta ao lembrete de consulta, decidida aqui depois da IA, como no cancelar.
 // Confirmou: resposta fixa e grava. Não vai ou quer remarcar: avaliação da assistente segue o cancelar e o remarcar de hoje;
 // consulta da equipe vai para a equipe (a assistente não mexe na agenda dela). Outra coisa: a IA responde e o lembrete segue esperando.
-ia.lembrete_op = ''; ia.lembrete_evento = '';
-if (!copiloto && lembretePendente(f) && !(f.cancelar_evento && f.cancelar_evento === f.avaliacao_evento)) {
-  const pL = norm(pend).replace(/[!.,;]+/g, ' ').replace(/\s+/g, ' ').trim();
+ia.lembrete_op = ''; ia.lembrete_evento = ''; ia.lembrete_inicio = '';
+// Codex 30/11 (problemas 2 e 4): a resposta só conta para o lembrete quando dá para saber que é sobre ELE.
+// - "sim", "ok", "certo" valem só se a última fala da assistente é o próprio lembrete (mesma mensagem). Depois de outro assunto,
+//   só uma confirmação clara ("confirmo", "confirmo a consulta") vale ("sim, prefiro Pix" não confirma a consulta).
+// - Negação vem antes das palavras-chave: "não quero cancelar, confirmo" é confirmação, não desistência.
+// - "não vou conseguir ir hoje à praia" fala de outro lugar ou de outro dia: na dúvida, pergunta (não avisa a equipe).
+// - Avaliação da assistente que mudou de horário depois do lembrete (ficha diferente do lembrete): o lembrete é velho e não conta.
+// - Avaliação da assistente: "não vou" abre o cancelar de hoje, mas o lembrete só fecha quando o cancelamento acontece
+//   (se a paciente decidir manter, os lembretes continuam).
+const lemAberto = lembretePendente(f), lemReabrir = !lemAberto && lembreteReabrivel(f);
+const lemVelho = (lemAberto || lemReabrir) && !!f.avaliacao_evento && f.avaliacao_evento === f.lembrete_evento && !!f.avaliacao_inicio
+  && new Date(f.avaliacao_inicio).getTime() !== new Date(f.lembrete.inicio).getTime();
+if (!copiloto && (lemAberto || lemReabrir) && !lemVelho && !(f.cancelar_evento && f.cancelar_evento === f.avaliacao_evento)) {
+  const pL0 = norm(pend).replace(/[!.,;]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // Tira as negações de cancelar antes de procurar "cancel", "desmarc" e "remarc".
+  const pL = pL0.replace(/\b(nao|n) (quero|vou|preciso|precisa|pretendo|irei|vamos) (mais )?(cancelar|desmarcar|remarcar|faltar)\b|\bsem (cancelar|desmarcar|remarcar)\b/g, ' ')
+    .replace(/\s+/g, ' ').trim();
   const daAssistente = !!f.avaliacao_evento && f.avaliacao_evento === f.lembrete_evento;
   const qL = diaHora(f.lembrete.inicio);
+  const ultimaL = ultimaFalaAssistente(f.conversa).trim();
+  const textoL = String(f.lembrete.texto || '').trim();
+  const logoAposLembrete = !!ultimaL && (textoL ? ultimaL === textoL : /confirma\?\s*$/.test(ultimaL));
+  const explicita = /\bconfirm(o|ada|ado|amos|adissimo)\b|\bestarei (ai|la)\b|\bnao vou faltar\b|\b(vou|irei) (sim )?(na|a) consulta\b/.test(pL) && !/\bnao confirm/.test(pL);
   const remarcaL = /\b(reagend\w*|remarc\w*|outro horario|outra data|outro dia|(trocar|mudar) (o |de |a )?(horario|dia|data|consulta))\b/.test(pL);
-  const naoVaiL = /\b(nao|n) (vou|vai dar|consigo|posso|poderei|irei|da)\b|\bimprevisto\b|\bdesmarc\w*|\bcancel\w*/.test(pL);
-  const confL = !pend.includes('?') && !naoVaiL && !remarcaL && pL.split(' ').length <= 10
-    && (/^(sim|s|confirmo|confirmado|confirmada|confirma|ok|okay|okk|vou sim|vou|estarei|combinado|certo|claro|beleza|blz|perfeito|fechado|com certeza|tudo certo|pode ser|isso)\b/.test(pL)
+  const naoVaiL0 = /\b(nao|n) (vou|vai dar|consigo|posso|poderei|irei|da)\b|\bimprevisto\b|\bdesmarc\w*|\bcancel\w*/.test(pL);
+  // Outro lugar ou outro dia: "ir hoje à praia", "não vou ao trabalho amanhã" (a consulta não é hoje).
+  const hojeL = (() => { try { return diaHora(new Date().toISOString()).split(',')[0] === qL.split(',')[0] && new Date(f.lembrete.inicio) - new Date() < 86400000; } catch (e) { return false; } })();
+  const outroLugar = /\b(ir|vou|irei|consigo ir|indo)\s+(hoje\s+|amanha\s+)?(a|ao|aos|as|na|no|pra|pro|para|em)\s+(?!consulta|clinica|consultorio|avaliacao|dentista|dra?\b|doutor|sua|minha consulta|tarde|manha|noite|horario|hora\b|\d)\w+/.test(pL)
+    || (/\bhoje\b/.test(pL) && !hojeL);
+  const naoVaiL = naoVaiL0 && !outroLugar && !explicita;
+  const duvidaL = naoVaiL0 && outroLugar && !explicita && !remarcaL;
+  const generica = !pend.includes('?') && pL0.split(' ').length <= 10
+    && (/^(sim|s|confirmo|confirmado|confirmada|confirma|ok|okay|okk|vou sim|vou|estarei|combinado|certo|claro|beleza|blz|perfeito|fechado|com certeza|tudo certo|pode ser|isso)\b/.test(pL0)
       || /^[\u{1F44D}\u{1F3FB}-\u{1F3FF}\s]+$/u.test(pend.trim()));
-  // "sim, confirmo! qual o endereço?": grava a confirmação e deixa a IA responder a pergunta.
-  const confComPergunta = !confL && !naoVaiL && !remarcaL && /^(sim|confirmo|confirmado|confirmada|vou sim)\b/.test(pL);
-  ia.lembrete_evento = f.lembrete_evento;
-  if (remarcaL || naoVaiL) {
-    ia.lembrete_op = remarcaL ? 'remarcar' : 'nao_vai';
+  const confL = !naoVaiL && !remarcaL && !duvidaL && !pend.includes('?') && ((generica && logoAposLembrete && !outroLugar) || explicita);
+  // "sim, confirmo! qual o endereço?": grava a confirmação e deixa a IA responder a pergunta. "sim, aceita Pix?" não confirma.
+  const confComPergunta = !confL && !naoVaiL && !remarcaL && !duvidaL && explicita;
+  ia.lembrete_evento = f.lembrete_evento; ia.lembrete_inicio = f.lembrete.inicio;
+  if (lemReabrir) {
+    // Já tinha dito que não vai ou que quer remarcar: só uma confirmação clara reabre (e a equipe fica sabendo).
+    if (explicita && !naoVaiL && !remarcaL) {
+      ia.lembrete_op = 'confirmado';
+      ia.mensagem1 = F.lembrete_confirmado(qL); ia.mensagem2 = ''; ia.mensagem3 = '';
+      ia.acao = 'humano';
+      ia.motivo = 'Paciente tinha avisado que não ia (ou queria remarcar) e agora confirmou a consulta de ' + qL + '. Se o horário foi liberado, confirme com o paciente.';
+    }
+  } else if (duvidaL) {
+    // Não dá para saber se é sobre a consulta: a IA responde e, se ela não perguntou nada, a assistente pergunta.
+    const temPerguntaIA = [ia.mensagem1, ia.mensagem2, ia.mensagem3].join(' ').includes('?');
+    if (!['responder', 'humano'].includes(ia.acao)) { ia.acao = 'responder'; ia.mensagem1 = F.lembrete_duvida(qL); ia.mensagem2 = ''; ia.mensagem3 = ''; }
+    else if (!temPerguntaIA) { if (!ia.mensagem2) ia.mensagem2 = F.lembrete_duvida(qL); else if (!ia.mensagem3) ia.mensagem3 = F.lembrete_duvida(qL); else ia.mensagem3 += ' ' + F.lembrete_duvida(qL); }
+  } else if (remarcaL || naoVaiL) {
     if (daAssistente) {
       // Avaliação da assistente: "não vou" segue a confirmação de cancelar de hoje; "remarcar" segue o remarcar de hoje (a IA).
+      // O lembrete não é gravado agora: se ela cancelar, o evento sai da agenda; se mudar de horário, os lembretes velhos não contam.
       if (!remarcaL && !['cancelar', 'remarcar', 'agendar', 'humano'].includes(ia.acao)) ia.acao = 'cancelar';
     } else {
+      ia.lembrete_op = remarcaL ? 'remarcar' : 'nao_vai';
       const temPerguntaIA = [ia.mensagem1, ia.mensagem2, ia.mensagem3].join(' ').includes('?');
       if (!remarcaL) { ia.mensagem1 = F.lembrete_nao_vai; ia.mensagem2 = ''; ia.mensagem3 = ''; }
       else if (!['responder', 'humano'].includes(ia.acao) || !temPerguntaIA) { ia.mensagem1 = F.lembrete_remarcar; ia.mensagem2 = ''; ia.mensagem3 = ''; }
@@ -852,8 +961,10 @@ const pN = norm(pend).trim();
 // 26/11 (casos 1 e 6 de 25/11): a IA às vezes pergunta sozinha, com a ação "responder" ("A sua avaliação é a de terça, 01/12,
 // às 9h, certo?"). Essa pergunta também abre a pendência, desde que fale do dia da avaliação da ficha (ou "certo?") e o
 // assunto seja cancelar (na pergunta dela ou na mensagem do paciente).
+// Codex 30/11 (problema 1): "certo?" sozinho não basta; a pergunta tem de falar da avaliação ("Você quer saber formas de
+// pagamento, certo?" não é pergunta sobre a avaliação).
 const iaPerguntaEvento = ia.acao === 'responder' && txtIA.includes('?')
-  && ((!!diaMes && txtIA.includes(diaMes)) || /\bcerto\s*\?/.test(txtIA));
+  && ((!!diaMes && txtIA.includes(diaMes)) || (/\bcerto\s*\?/.test(txtIA) && /\b(avaliacao|consulta)\b/.test(txtIA)));
 const iaAbreCancelar = !copiloto && !!f.avaliacao_evento && !pendCancel && iaPerguntaEvento
   && (/cancel|desmarc/.test(txtIA) || (/cancel|desmarc/.test(pN) && !/antecedencia|multa|taxa|prazo|regra|politica/.test(pN)));
   // (dúvida sobre a regra de cancelar, "posso cancelar com quanto tempo de antecedência?", não abre pendência sozinha)
@@ -861,14 +972,20 @@ if (f.cancelar_evento && !pendCancel) ia.cancel_op = 'limpar';   // pendência v
 if (f.avaliacao_evento && (ia.acao === 'agendar' || ia.acao === 'remarcar') && pendCancel) ia.cancel_op = 'limpar';   // mudou de ideia
 else if (f.avaliacao_evento && (ia.acao === 'cancelar' || pendCancel || iaAbreCancelar)) {
   const t = quandoLg(f.avaliacao_inicio, 'pt', f.avaliacao_texto);
-  const partes = String(f.conversa || '').split('\n__ASSISTENTE__: ');
-  const ultima = partes.length > 1 ? partes[partes.length - 1].split('\nPaciente:')[0] : '';
+  const ultima = ultimaFalaAssistente(f.conversa);
   const u = norm(ultima), p = pN;
   // A última fala da assistente tem de ser a pergunta de cancelar esta avaliação. Sem pendência na ficha, tem de citar o dia
   // (caso C04 do Codex: um "sim" sobre outra data não cancela). Com pendência, vale também a pergunta da IA sem a palavra
   // "cancelar" (só com o dia da avaliação ou "certo?"), que foi o que abriu a pendência.
+  // Codex 30/11 (problema 1, caso C01): a confirmação fica presa à operação (cancelar), ao evento (pendência desta avaliação)
+  // e à pergunta (a ÚLTIMA fala da assistente). Se a paciente mudou de assunto e a assistente perguntou outra coisa
+  // ("Você quer saber formas de pagamento, certo?"), um "sim" responde essa outra pergunta e não cancela.
+  // Um pedido claro ("pode cancelar") ainda cancela sem nova pergunta (regra de uma confirmação só, mais abaixo).
+  const perguntaCancelar = /\b(quer|deseja|posso|pode|podemos|vamos|confirma\w*|gostaria de)\b[^?]{0,80}\b(cancel|desmarc)\w*/.test(u)
+    && !/antecedencia|multa|taxa|prazo|regra|politica/.test(u);
+  const perguntaEvento = pendCancel && !!diaMes && u.includes(diaMes) && /\b(avaliacao|consulta|horario)\b/.test(u);
   const perguntou = !comEquipe && ultima.includes('?')   // com a equipe, a última fala não é pergunta de confirmar
-    && (/cancel|desmarc/.test(u) || (pendCancel && ((!!diaMes && u.includes(diaMes)) || /\bcerto\s*\?/.test(u))))
+    && (perguntaCancelar || perguntaEvento)
     && (pendCancel || !diaMes || u.includes(diaMes));
   const temPergunta = pend.includes('?');
   const outraPessoa = /\bnao (e|eh|era|sou) (a |o )?(minha|meu|pra mim|para mim|eu)\b/;
@@ -904,7 +1021,9 @@ else if (f.avaliacao_evento && (ia.acao === 'cancelar' || pendCancel || iaAbreCa
   } else if (querRemarcar && (pendCancel || ia.acao === 'cancelar')) {
     if (ia.acao === 'cancelar') { ia.acao = 'responder'; ia.mensagem1 = F.remarcar; ia.mensagem2 = ''; ia.mensagem3 = ''; }
     ia.cancel_op = 'limpar';
-  } else if (nega && (!afirma || manterForte) && (perguntou || pendCancel || ultima.includes('?'))) {
+  // (Codex 30/11: o "não" só fala do cancelamento se respondeu a pergunta de cancelar; "não vou poder ir" depois do
+  // lembrete "Você confirma?" abre o cancelar, não é um "quero manter".)
+  } else if (nega && (!afirma || manterForte) && (perguntou || pendCancel || (ultima.includes('?') && (/cancel|desmarc/.test(u) || manterForte)))) {
     if (ia.acao === 'cancelar') { ia.mensagem1 = F.mantida(t); ia.mensagem2 = ''; ia.mensagem3 = ''; }
     if (ia.acao === 'cancelar' || ia.acao === 'responder') ia.acao = 'responder';
     ia.motivo = ia.motivo || 'Paciente decidiu manter a avaliação';
@@ -952,6 +1071,15 @@ if (ehUrgente(pend)) {
   const grave = /engolir|respirar|falta de ar|sem ar\b|garganta (fechando|inchad)|desmai/.test(norm(pend));
   ia.mensagem1 = grave ? F.urgencia_grave : F.urgencia; ia.mensagem2 = ''; ia.mensagem3 = '';
   if (!/^Paciente relatou possível urgência/.test(ia.motivo || '')) ia.motivo = 'Paciente relatou possível urgência' + (ia.motivo ? ' (' + ia.motivo + ')' : '');
+  ia.acao = 'humano';
+} else if (ehQueixaDor(pend)) {
+  // Codex 30/11 (problema 3, casos D01 a D03): queixa de dor vai sempre para a dentista (decisão de 26/11), mesmo que a IA
+  // tenha só respondido. Se a IA não passou para a equipe, ou prometeu encaixe, horário ou "melhoras", a resposta vira a frase
+  // fixa de dor. Se ela já passou para a equipe com um texto sem promessa (com até 2 perguntas), o texto dela fica.
+  const txtDor = norm([ia.mensagem1, ia.mensagem2, ia.mensagem3].join(' '));
+  const prometeErrado = /encaix|ainda hoje|hoje mesmo|mesmo dia|melhor(e|es|as)\b|\bhorario|\bvaga|agend|\b\d{1,2}h\b/.test(txtDor);
+  if (ia.acao !== 'humano' || prometeErrado || !txtDor.trim()) { ia.mensagem1 = F.urgencia; ia.mensagem2 = ''; ia.mensagem3 = ''; }
+  if (!/^Paciente relatou dor/.test(ia.motivo || '')) ia.motivo = 'Paciente relatou dor' + (ia.motivo ? ' (' + ia.motivo + ')' : '');
   ia.acao = 'humano';
 }
 let rota = 'responder';
@@ -1637,16 +1765,20 @@ L("Montar a despedida", "Enviar a despedida")
 # (roda depois da resposta). Erro aqui não para o fluxo. A ficha deixa de esperar a resposta.
 se(A, "Respondeu ao lembrete?", cond("={{ $json.lembrete_op }}", "notEmpty"), (4220, 1200))
 pg(A, "Lembrete: gravar a resposta", r"""
+-- Codex 30/11 (problema 4): a resposta vale só para os lembretes deste evento NESTE horário (evento + início).
+-- "não vou" e "remarcar" deixam a ficha apontando o lembrete por 24 h: uma confirmação clara depois reabre (manter a consulta).
 WITH l AS (
   UPDATE lembretes SET status = $3::text, resposta = left($4::text, 500), respondido_em = now()
-  WHERE telefone = $1::text AND evento = $2::text AND tipo <> 'sem_resposta' AND status = 'enviado'
+  WHERE telefone = $1::text AND evento = $2::text AND inicio = $5::timestamptz AND tipo IN ('48h', 'vespera')
+    AND status IN ('enviado', 'nao_vai', 'remarcar')
   RETURNING 1
 )
-UPDATE pacientes SET lembrete_evento = NULL, lembrete_em = NULL
+UPDATE pacientes SET lembrete_evento = CASE WHEN $3::text IN ('nao_vai', 'remarcar') THEN lembrete_evento END,
+  lembrete_em = CASE WHEN $3::text IN ('nao_vai', 'remarcar') THEN lembrete_em END
 WHERE telefone = $1::text AND lembrete_evento = $2::text
 RETURNING telefone, (SELECT count(*) FROM l) AS lembretes;
 """, "[ $('Ler ficha e instruções (só a última responde)').first().json.telefone, $json.lembrete_evento, $json.lembrete_op, "
-     "$('Ler ficha e instruções (só a última responde)').first().json.pendente ]", (4460, 1200), onError="continueRegularOutput")
+     "$('Ler ficha e instruções (só a última responde)').first().json.pendente, $json.lembrete_inicio ]", (4460, 1200), onError="continueRegularOutput")
 A.link("Decidir a ação", "Respondeu ao lembrete?")
 A.link("Respondeu ao lembrete?", "Lembrete: gravar a resposta", out=0)
 

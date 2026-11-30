@@ -60,6 +60,28 @@ with tempfile.TemporaryDirectory() as tmp:
     sql = gerados / "banco.sql"
     confere("C7 gerou banco.sql da clínica real", sql.exists() and "clinica_real_teste" in sql.read_text(encoding="utf-8"))
 
+    # Codex 30/11 (problema 14): nome com apóstrofo (dentista, assistente e cidade) não pode quebrar o código gerado.
+    dentista_antes, assistente_antes = cli.get("dentista"), cli.get("nome_assistente")
+    cli["dentista"] = "Dr. D'Ávila"   # (nome_assistente com aspas já é recusado pelo cadastro)
+    gravar()
+    r = rodar(tmp, "gerar_fluxos.py", SLUG)
+    confere("Codex 14 gerar_fluxos aceita dentista com apóstrofo", r.returncode == 0, r.saida.strip()[-200:])
+    codigos = []
+    for arq_fluxo in ("envio.json", "atendimento.json", "lembretes.json"):
+        if (gerados / arq_fluxo).exists():
+            for n in json.loads((gerados / arq_fluxo).read_text(encoding="utf-8"))["nodes"]:
+                if n["type"] == "n8n-nodes-base.code":
+                    codigos.append(n["parameters"]["jsCode"])
+    (tmp / "codigos.json").write_text(json.dumps(codigos, ensure_ascii=False), encoding="utf-8")
+    chk = subprocess.run(["node", "-e", "const c=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));let e=0;"
+                          "for(const s of c){try{new Function('$input','$',s)}catch(x){e++;console.log(x.message)}}"
+                          "console.log(e?'ERROS '+e:'TUDO COMPILA '+c.length)", str(tmp / "codigos.json")],
+                         capture_output=True, text=True, encoding="utf-8")
+    confere("Codex 14 todo o código gerado compila com \"Dr. D'Ávila\"", "TUDO COMPILA" in chk.stdout and len(codigos) > 10, chk.stdout[-300:])
+    at = (gerados / "atendimento.json").read_text(encoding="utf-8")
+    confere("Codex 14 o texto fixo usa o apóstrofo tipográfico (Dr. D’Ávila)", "D’Ávila" in at and "D'Ávila" not in at)
+    cli["dentista"], cli["nome_assistente"] = dentista_antes, assistente_antes
+
     cli["config_no_banco"]["numeros_keshion"] = "972584285541"
     gravar()
     r = rodar(tmp, "preparar_banco.py", SLUG)

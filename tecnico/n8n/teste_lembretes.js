@@ -155,7 +155,10 @@ tenta('envios', () => {
   t('lembrete vai para o paciente, com digitando', s[0].phone === '554199900101' && !s[0].sem_digitar);
   t('aviso vai para a equipe, com ref do paciente (lote de teste)', s[1].phone === '554199900991' && s[1].ref === '554199900101' && s[1].sem_digitar === true);
   const marcar = nosL['Marcar confirmado na agenda'].parameters;
-  t('marcar confirmado: PATCH com "✔ " no título', marcar.method === 'PATCH' && /✔ /.test(marcar.jsonBody));
+  // 30/11 (Codex): o título novo vem pronto do "Escolher lembretes" (põe o ✔ ou tira o ✔ velho).
+  const rM = escolher('2026-12-02T18:00:00-03:00', [ev('e1', QUI14)], [env('48h', QUI14, 'confirmado')]);
+  t('marcar confirmado: PATCH com "✔ " no título', marcar.method === 'PATCH' && /novo_summary/.test(marcar.jsonBody)
+    && rM.marcar[0] && rM.marcar[0].novo_summary === '✔ ' + rM.marcar[0].summary, rM.marcar[0]);
   const reg = nosL['Registrar os lembretes (sem repetir)'].parameters.query;
   t('registro sem repetir (ON CONFLICT DO NOTHING) e só o que entrou sai', /ON CONFLICT \(evento, tipo, inicio\) DO NOTHING/.test(reg) && /FROM novos/.test(reg));
   t('lote de teste separado do lote real', !!nosL['Número de teste?'] && (lem.connections['Número de teste?'].main || []).length === 2);
@@ -196,8 +199,10 @@ tenta('respostas', () => {
   t('consulta da equipe, remarcar com pergunta da IA (regra S): mantém a pergunta e avisa a equipe', d.rota === 'humano' && d.mensagem1 === 'Claro! Qual dia e período ficam melhores para você?');
   const minha = { avaliacao_evento: 'ev9', avaliacao_texto: '03/12 às 14:00', avaliacao_inicio: INI };
   d = decidir('não vou poder ir', IA('responder', 'Que pena!'), minha);
-  t('avaliação da assistente, "não vou": segue o cancelar de hoje (uma confirmação)', d.lembrete_op === 'nao_vai' && d.rota === 'responder'
-    && /quer cancelar a sua avaliação/.test(d.mensagem1) && d.cancel_op === 'definir', d.mensagem1);
+  // 30/11 (Codex, problema 4): o lembrete não é gravado como "não vai" enquanto o cancelamento espera a confirmação
+  // (se ela decidir manter, os lembretes continuam; se cancelar, o evento sai da agenda).
+  t('avaliação da assistente, "não vou": segue o cancelar de hoje (uma confirmação), sem fechar o lembrete', d.lembrete_op === '' && d.rota === 'responder'
+    && /quer cancelar a sua avaliação/.test(d.mensagem1) && d.cancel_op === 'definir', d.lembrete_op + ' / ' + d.mensagem1);
   d = decidir('Confirmo', IA('responder', 'Ok'), minha);
   t('avaliação da assistente, "Confirmo": confirmado', d.lembrete_op === 'confirmado' && d.rota === 'responder');
   d = decidir('Confirmo', IA('responder', 'Ok'), { lembrete_em: new Date(Date.now() - 25 * H).toISOString() });
@@ -221,6 +226,92 @@ tenta('pedido', () => {
     'Guardar na fila (ignora repetida)': { tipo: 'texto' }, 'Decidir caminho': { modo: 'sim' } })[0].json.pedido.messages[0].content;
   t('a IA sabe do lembrete esperando resposta', /LEMBRETE DE CONSULTA ESPERANDO RESPOSTA/.test(ped) && /marcada pela equipe/.test(ped));
   t('cancelar esperando: a IA não pergunta de novo (decisão de 26/11)', !/no fim, pergunte de novo/.test(nosA['Montar o pedido para a IA'].parameters.jsCode));
+});
+
+// ---------- 7. Codex 30/11: casos da revisão (L01 a L09, problema 6) ----------
+tenta('codex respostas', () => {
+  const comPix = { conversa: FICHA.conversa + '\nPaciente: Vocês aceitam pagamento?\n' + ASS + ': Você prefere Pix?' };
+  let d = decidir('sim, prefiro Pix', IA('responder', 'Pode ser Pix, sim.'), comPix);
+  t('Codex L01 "sim, prefiro Pix" (depois de outra pergunta) não confirma a consulta', d.lembrete_op === '' && d.mensagem1 === 'Pode ser Pix, sim.', d.lembrete_op + ' / ' + d.mensagem1);
+  d = decidir('confirmo', IA('responder', 'Ok'), comPix);
+  t('Codex L01 controle: "confirmo" claro depois de outro assunto ainda confirma', d.lembrete_op === 'confirmado', d.lembrete_op);
+  d = decidir('sim', IA('responder', 'Ótimo, Pix então.'), comPix);
+  t('Codex L01 "sim" solto depois de outra pergunta não confirma', d.lembrete_op === '', d.lembrete_op);
+  d = decidir('não vou conseguir ir hoje à praia', IA('responder', 'Que pena!'));
+  t('Codex L02 "não vou conseguir ir hoje à praia" não vira "não vai" e a assistente pergunta', d.lembrete_op === '' && d.rota === 'responder'
+    && /consegue vir à sua consulta/.test(d.mensagem1 + ' ' + d.mensagem2), d.lembrete_op + ' / ' + d.mensagem1 + ' / ' + d.mensagem2);
+  d = decidir('não vou conseguir ir hoje à praia', IA('responder', 'Que pena! E a consulta, você consegue vir?'));
+  t('Codex L02 se a IA já perguntou, a pergunta dela fica (sem pergunta dobrada)', d.mensagem1 === 'Que pena! E a consulta, você consegue vir?' && !d.mensagem2, d.mensagem2);
+  const minha = { avaliacao_evento: 'ev9', avaliacao_texto: '03/12 às 14:00', avaliacao_inicio: INI };
+  d = decidir('Não quero cancelar, confirmo minha consulta', IA('responder', 'Combinado!'), minha);
+  t('Codex L03 "Não quero cancelar, confirmo" confirma (não vira desistência nem cancelar)', d.lembrete_op === 'confirmado' && d.rota === 'responder' && d.cancel_op !== 'definir', d.lembrete_op + ' / ' + d.rota + ' / ' + d.cancel_op);
+  d = decidir('não vou desmarcar, pode deixar', IA('responder', 'Combinado!'));
+  t('Codex L03 "não vou desmarcar" não é "não vai"', d.lembrete_op !== 'nao_vai', d.lembrete_op);
+  d = decidir('sim, a clínica aceita Pix?', IA('responder', 'Aceitamos Pix.'));
+  t('Codex L04 "sim, a clínica aceita Pix?" não confirma', d.lembrete_op === '' && d.mensagem1 === 'Aceitamos Pix.', d.lembrete_op);
+  d = decidir('sim, confirmo! qual o endereço?', IA('responder', 'Confirmado! O endereço é Rua X.'));
+  t('Codex L04 controle: "sim, confirmo! qual o endereço?" confirma', d.lembrete_op === 'confirmado');
+  const outraHora = new Date(new Date(INI).getTime() + 2 * H).toISOString();
+  d = decidir('confirmo', IA('responder', 'Ok'), { avaliacao_evento: 'ev9', avaliacao_texto: '03/12 às 16:00', avaliacao_inicio: outraHora });
+  t('Codex L05 avaliação mudou de horário depois do lembrete: "confirmo" não confirma o horário velho', d.lembrete_op === '' && !/Confirmado! Te esperamos/.test(d.mensagem1), d.lembrete_op + ' / ' + d.mensagem1);
+  d = decidir('Confirmo', IA('responder', 'Ok'));
+  t('Codex: a resposta leva evento e início do lembrete (grava só esse horário)', d.lembrete_evento === 'ev9' && d.lembrete_inicio === INI, d.lembrete_inicio);
+  const sqlG = nosA['Lembrete: gravar a resposta'].parameters;
+  t('Codex: gravar a resposta filtra por evento + início', /inicio = \$5::timestamptz/.test(sqlG.query) && /lembrete_inicio/.test(sqlG.options.queryReplacement));
+  // Reabrir: disse que não ia (consulta da equipe) e depois confirma com clareza.
+  const reab = { lembrete: { ...FICHA.lembrete, status: 'nao_vai' } };
+  d = decidir('ok', IA('responder', 'Certo.'), reab);
+  t('Codex reabrir: "ok" depois de "não vou" não muda nada', d.lembrete_op === '', d.lembrete_op);
+  d = decidir('na verdade vou sim, confirmo a consulta', IA('responder', 'Certo.'), reab);
+  t('Codex reabrir: "confirmo a consulta" depois de "não vou" confirma e avisa a equipe', d.lembrete_op === 'confirmado' && d.rota === 'humano'
+    && /^Confirmado! Te esperamos/.test(d.mensagem1) && /agora confirmou/.test(d.motivo), d.rota + ' / ' + d.motivo);
+  t('Codex reabrir: "não vai" e "remarcar" mantêm a ficha apontando o lembrete', /WHEN \$3::text IN \('nao_vai', 'remarcar'\) THEN lembrete_evento/.test(sqlG.query));
+});
+tenta('codex agenda', () => {
+  // L07: a equipe mudou o evento para 04/12; o título ainda tem o ✔ da confirmação do horário antigo.
+  const SEX14 = '2026-12-04T14:00:00-03:00';
+  let r = escolher('2026-12-02T14:00:00-03:00', [ev('e1', SEX14, { confirmado_titulo: true, summary: '✔ Consulta' })], [env('48h', QUI14, 'confirmado')]);
+  t('Codex L07 horário novo com ✔ velho: sai o 48 h do horário novo', r.tipos === '48h', r.tipos);
+  t('Codex L07 o ✔ velho sai do título', r.marcar.length === 1 && r.marcar[0].novo_summary === 'Consulta', r.marcar);
+  r = escolher('2026-12-02T14:00:00-03:00', [ev('e1', SEX14, { confirmado_titulo: true, summary: '✔ Consulta' })], []);
+  t('Codex L07 controle: ✔ posto pela equipe (sem lembrete antigo) vale como confirmado', r.tipos === '' && r.marcar.length === 0, r.tipos);
+  const saida = rodar(nosL, 'Escolher lembretes', { enviados: [env('48h', QUI14, 'enviado'), env('48h', SEX14, 'pendente')], nomes: {}, pausados: [] },
+    { 'Hora de mandar?': CFG, 'Ler os eventos': { eventos: [ev('e1', SEX14)], agora_teste: '2026-12-02T14:00:00-03:00' } }).map(x => x.json);
+  const obs = saida.find(x => x.tipo_item === 'obsoleto');
+  t('Codex problema 4: lembrete do horário antigo esperando resposta fica "obsoleto"', !!obs && obs.obsoletos.length === 1 && obs.obsoletos[0].inicio === QUI14, obs);
+  t('Codex problema 4: nó que fecha os lembretes do horário antigo, ligado à 3ª saída', /status = 'obsoleto'/.test(nosL['Fechar lembretes do horário antigo'].parameters.query)
+    && ((lem.connections['Enviar ou marcar?'].main[2] || []).map(c => c.node)).includes('Fechar lembretes do horário antigo'));
+  // Problema 6: lembrete que não chegou (falha, pausado, pendente) não conta para o aviso "não respondeu".
+  r = escolher('2026-12-03T12:00:00-03:00', [ev('e1', QUI14)], [env('48h', QUI14, 'falha'), env('vespera', QUI14, 'pausado')]);
+  t('Codex problema 6: lembretes que não chegaram não geram aviso "não respondeu" (e não saem de novo)', r.tipos === '2h', r.tipos);
+  r = escolher('2026-12-01T14:00:00-03:00', [ev('e1', QUI14)]);
+  t('Codex problema 6: lembrete novo sai como "pendente"', r.lote[0] && r.lote[0].status === 'pendente', r.lote[0] && r.lote[0].status);
+});
+tenta('codex eventos', () => {
+  const ler = items => rodar(nosL, 'Ler os eventos', { items }, { 'Hora de mandar?': {} })[0].json.eventos;
+  const base = { id: 'x', status: 'confirmed', start: { dateTime: QUI14 } };
+  let e = ler([{ ...base, description: 'WhatsApp: 554199900211\n2026' }]);
+  t('Codex L09 número com "2026" na linha de baixo: aceito e certo', e.length === 1 && e[0].telefone === '554199900211', e);
+  e = ler([{ ...base, description: 'WhatsApp: (41) 99900-2110' }]);
+  t('Codex L09 número sem 55: ganha o 55', e.length === 1 && e[0].telefone === '5541999002110', e);
+  e = ler([{ ...base, description: 'WhatsApp: +1 415 555 0100' }]);
+  t('Codex L09 número de fora do Brasil: recusado', e.length === 0, e);
+});
+tenta('codex envio', () => {
+  const env2 = JSON.parse(fs.readFileSync(pasta + 'envio.json', 'utf8'));
+  const nE = Object.fromEntries(env2.nodes.map(n => [n.name, n]));
+  const dest = (a, o) => (((env2.connections[a] || {}).main || [])[o] || []).map(c => c.node);
+  t('Codex problema 6: envio de teste e envio aceito marcam "enviado"', dest('Guardar saída de teste', 0).includes('Lembrete: marcar enviado')
+    && dest('Enviar pelo WhatsApp (digitando)', 0).includes('Lembrete: marcar enviado'));
+  t('Codex problema 6: falha do WhatsApp marca "falha"', dest('Avisar a Keshion da falha', 0).includes('Lembrete: marcar falha'));
+  t('Codex problema 6: paciente pausada marca "pausado"', dest('Paciente pausada?', 0).includes('Lembrete: marcar pausado'));
+  t('Codex problema 6: marcar não para o envio (erro segue)', ['Lembrete: marcar enviado', 'Lembrete: marcar falha', 'Lembrete: marcar pausado'].every(n => nE[n].onError === 'continueRegularOutput'));
+  const q = nE['Lembrete: marcar enviado'].parameters.query;
+  t('Codex problema 6: a fala entra na conversa só quando o lembrete foi enviado', /FROM l WHERE status = 'enviado'/.test(q) && /status = 'pendente'/.test(q));
+  t('Codex problema 6: registrar grava "pendente" e não mexe na conversa', /'pendente' FROM x/.test(nosL['Registrar os lembretes (sem repetir)'].parameters.query)
+    && !/INSERT INTO pacientes/.test(nosL['Registrar os lembretes (sem repetir)'].parameters.query));
+  const m = rodar(nosL, 'Montar os envios dos lembretes', [{ evento: 'e1', telefone: '554199900101', inicio: QUI14, tipo: '48h', texto: 'Oi', para: '', teste: true }], {}).map(x => x.json);
+  t('Codex problema 6: cada envio leva a chave do lembrete', m[0].lem_evento === 'e1' && m[0].lem_tipo === '48h' && m[0].lem_inicio === QUI14, m[0]);
 });
 
 let ok = 0;
