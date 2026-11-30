@@ -88,6 +88,11 @@ tenta('montar: urgência pela regra de hoje', () => {
   t('montar: regra de hoje marca urgência em "estou sangrando"', montar({ pendente: 'estou sangrando muito' }).regra.urgencia === true);
 });
 tenta('montar: sem mensagem', () => t('montar: sem mensagem pendente, não chama', montar({ pendente: '   ' }).chamar === false));
+tenta('montar: copiloto', () => {
+  const m = rodar(MONTAR, { rota: 'responder', acao: 'responder' }, { [FICHA]: { telefone: '554199900990', conversa: '', pendente: 'quero cancelar' },
+    'Montar o pedido para a IA': { copiloto: true } });
+  t('montar: no modo copiloto o Jev não opina (o dentista ainda vai aprovar ou recusar)', m.chamar === false && m.motivo === 'copiloto');
+});
 tenta('montar: erro interno', () => {
   const m = montar({ pendente: 'oi' }, null, true);
   t('montar: erro interno vira "não chamar", sem quebrar', m.chamar === false && /falha simulada/.test(m.erro));

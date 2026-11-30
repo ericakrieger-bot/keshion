@@ -62,6 +62,9 @@ try {
   const d = $input.first().json || {};   // o que "Decidir a ação" decidiu (regra de hoje)
   const pend = String(f.pendente || '').trim();
   if (!pend) return [{ json: { chamar: false } }];
+  // 30/11 (Pacote antes do piloto): no modo copiloto o dentista aprova ou corrige cada resposta antes de sair.
+  // O Jev não opina aí: a sugestão pode ser recusada e nunca chegar ao paciente, e a comparação ficaria errada.
+  if ($('Montar o pedido para a IA').first().json.copiloto) return [{ json: { chamar: false, motivo: 'copiloto' } }];
   const falas = [];
   for (const l of String(f.conversa || '').split('\n')) {
     if (/^--- .* ---$/.test(l.trim())) continue;

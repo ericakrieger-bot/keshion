@@ -77,10 +77,14 @@ const casos3 = [
   ['cancelar vira chamar uma pessoa (sem pedir confirmação)', { acao: 'cancelar', mensagem1: 'Cancelado.' }, true, { avaliacao_evento: 'ev1', avaliacao_texto: '26/11 às 12:00' }, 'humano', /Pedido para cancelar/],
   ['horário na resposta com agenda fora do ar não vira "sem agenda"', { acao: 'responder', mensagem1: 'Tenho quinta às 9h.' }, true, {}, 'responder', null, false],
   ['urgência continua chamando uma pessoa', { acao: 'responder', mensagem1: 'Puxa.' }, true, { pendente: 'estou com muita dor e sangrando' }, 'humano', /urgência/],
+  // 30/11: pendência de cancelar (Pacote E) na ficha não cancela nem volta a perguntar no copiloto: o "sim" vai para o dentista
+  ['copiloto com pendência de cancelar: "sim" vira chamar uma pessoa', { acao: 'responder', mensagem1: 'Certo!' }, true,
+    { avaliacao_evento: 'ev1', avaliacao_inicio: '2099-12-01T12:00:00-03:00', avaliacao_texto: '01/12 às 12:00', cancelar_evento: 'ev1', cancelar_pedido_em: new Date().toISOString(), cancelar_tentativas: 1, pendente: 'sim' }, 'responder', null],
   ['sem copiloto, agendar continua indo para a agenda', { acao: 'agendar', inicio: '2026-11-26T12:00:00-03:00', mensagem1: 'Marcado.' }, false, {}, 'agenda', null],
 ];
 for (const [desc, ia, cop, ficha, rota, motivo, agendaOk] of casos3) tenta('3 ' + desc, () => {
   const d = decidir(ia, cop, ficha, agendaOk);
+  if (ficha.cancelar_evento) t('3 ' + desc + ' (sem cancelar na agenda)', d.rota !== 'agenda' && d.cancel_op !== 'cancelar', d.rota + ' / ' + d.cancel_op);
   t('3 ' + desc, d.rota === rota && (!motivo || motivo.test(d.motivo)), d.rota + ' / ' + d.motivo);
 });
 
