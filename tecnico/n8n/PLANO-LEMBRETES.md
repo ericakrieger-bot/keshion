@@ -2,6 +2,8 @@
 
 Escrito em 30/11/2026. **Construído em 30/11** (branch `feat/pacote-antes-do-piloto`): `lembretes.py` (fluxo novo), trecho "Parte 5" em "Decidir a ação", SQL em `schema-clara.sql` e teste local `teste_lembretes.js` (70 casos). **Ainda não publicado.**
 
+> **Mudança de 30/11/2026 (decisão da Erica, entra no próximo pacote):** o lembrete de 48 horas saiu. Ficam a véspera, que pede confirmação, e o de 2 horas, que é só aviso. O que este plano diz do 48 h vale só para a versão publicada em 30/11.
+
 ## Em 4 linhas
 
 - **O que é:** a Clara manda sozinha um lembrete pelo WhatsApp 48 horas antes, na véspera e 2 horas antes de cada consulta, avaliação ou procedimento, e entende a resposta ("confirmo", "não vou", "quero remarcar").

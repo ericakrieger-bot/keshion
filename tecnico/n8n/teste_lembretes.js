@@ -68,20 +68,22 @@ const env = (tipo, ini, status, extra) => ({ evento: 'e1', telefone: '5541999001
 const QUI14 = '2026-12-03T14:00:00-03:00';
 const DENT = cli.dentista ? (/^dr\.?\s/i.test(cli.dentista) ? 'com o ' : 'com a ') + cli.dentista : '';
 tenta('escolher', () => {
+  // 30/11/2026: lembrete de 48 h retirado (decisão da Erica). A véspera é o lembrete que pede confirmação.
   let r = escolher('2026-12-01T14:00:00-03:00', [ev('e1', QUI14)]);
-  t('48 h antes: sai o lembrete de 48 h', r.tipos === '48h', r.tipos);
-  t('texto do 48 h (aprovado)', r.lote[0] && r.lote[0].texto === 'Oi, Ana! Passando para lembrar da sua consulta na quinta, 03/12, às 14h' + (DENT ? ', ' + DENT : '') + '. Você confirma?', r.lote[0] && r.lote[0].texto);
+  t('48 h antes: nada sai (lembrete de 48 h retirado)', r.tipos === '', r.tipos);
+  r = escolher('2026-12-01T20:00:00-03:00', [ev('e1', QUI14, { criado: '2026-12-01T19:50:00-03:00' })]);
+  t('evento novo, dois dias antes: nada sai', r.tipos === '', r.tipos);
+  r = escolher('2026-12-02T18:00:00-03:00', [ev('e1', QUI14)]);
+  t('véspera sem lembrete anterior: sai e pede confirmação', r.tipos === 'vespera' && /Você confirma\?$/.test(r.lote[0].texto), r.tipos);
   t('número de teste marcado como teste', r.lote[0] && r.lote[0].teste === true);
-  r = escolher('2026-12-01T14:00:00-03:00', [ev('e1', QUI14, { telefone: '5541988887777' })]);
+  r = escolher('2026-12-02T18:00:00-03:00', [ev('e1', QUI14, { telefone: '5541988887777' })]);
   t('número real não é teste', r.lote[0] && r.lote[0].teste === false);
   r = escolher('2026-12-01T13:30:00-03:00', [ev('e1', QUI14)]);
   t('48 h e 30 min antes: ainda não sai', r.tipos === '', r.tipos);
-  r = escolher('2026-12-01T14:30:00-03:00', [ev('e1', QUI14)], [env('48h', QUI14)]);
-  t('sem envio repetido: o 48 h já saiu', r.tipos === '', r.tipos);
+  r = escolher('2026-12-02T18:30:00-03:00', [ev('e1', QUI14)], [env('vespera', QUI14)]);
+  t('sem envio repetido: a véspera já saiu', r.tipos === '', r.tipos);
   r = escolher('2026-12-02T09:00:00-03:00', [ev('e1', QUI14)]);
-  t('a menos de 30 h: o 48 h é pulado (a véspera cobre)', r.tipos === '', r.tipos);
-  r = escolher('2026-12-01T14:00:00-03:00', [ev('e1', QUI14, { criado: '2026-12-01T10:00:00-03:00' })]);
-  t('evento criado há menos de 24 h: sem o 48 h', r.tipos === '', r.tipos);
+  t('manhã da véspera: ainda nada', r.tipos === '', r.tipos);
   r = escolher('2026-12-02T17:30:00-03:00', [ev('e1', QUI14)], [env('48h', QUI14)]);
   t('véspera antes das 18h: ainda não', r.tipos === '', r.tipos);
   r = escolher('2026-12-02T18:00:00-03:00', [ev('e1', QUI14)], [env('48h', QUI14)]);
@@ -138,11 +140,11 @@ tenta('escolher', () => {
   r = escolher('2026-12-02T18:00:00-03:00', [ev('e1', QUI14)], [env('48h', '2026-12-01T14:00:00-03:00'), env('vespera', '2026-12-01T14:00:00-03:00')]);
   t('remarcado: a véspera do horário novo sai', r.tipos === 'vespera', r.tipos);
   // Sem nome: "Oi!".
-  r = escolher('2026-12-01T14:00:00-03:00', [ev('e1', QUI14, { nome: '' })]);
-  t('sem nome: começa com "Oi!"', r.lote[0] && /^Oi! Passando/.test(r.lote[0].texto), r.lote[0] && r.lote[0].texto);
+  r = escolher('2026-12-02T18:00:00-03:00', [ev('e1', QUI14, { nome: '' })]);
+  t('sem nome: começa com "Oi!"', r.lote[0] && /^Oi! Amanhã/.test(r.lote[0].texto), r.lote[0] && r.lote[0].texto);
   // No máximo 40 por rodada.
   const muitos = Array.from({ length: 50 }, (_, i) => ev('m' + i, QUI14, { telefone: '5541999001' + String(i).padStart(2, '0') }));
-  r = escolher('2026-12-01T14:00:00-03:00', muitos);
+  r = escolher('2026-12-02T18:00:00-03:00', muitos);
   t('no máximo 40 por rodada', r.lote.length === 40, r.lote.length);
 });
 
@@ -270,8 +272,8 @@ tenta('codex respostas', () => {
 tenta('codex agenda', () => {
   // L07: a equipe mudou o evento para 04/12; o título ainda tem o ✔ da confirmação do horário antigo.
   const SEX14 = '2026-12-04T14:00:00-03:00';
-  let r = escolher('2026-12-02T14:00:00-03:00', [ev('e1', SEX14, { confirmado_titulo: true, summary: '✔ Consulta' })], [env('48h', QUI14, 'confirmado')]);
-  t('Codex L07 horário novo com ✔ velho: sai o 48 h do horário novo', r.tipos === '48h', r.tipos);
+  let r = escolher('2026-12-03T18:00:00-03:00', [ev('e1', SEX14, { confirmado_titulo: true, summary: '✔ Consulta' })], [env('vespera', QUI14, 'confirmado')]);
+  t('Codex L07 horário novo com ✔ velho: sai a véspera do horário novo, pedindo confirmação', r.tipos === 'vespera' && /Você confirma\?$/.test(r.lote[0].texto), r.tipos);
   t('Codex L07 o ✔ velho sai do título', r.marcar.length === 1 && r.marcar[0].novo_summary === 'Consulta', r.marcar);
   r = escolher('2026-12-02T14:00:00-03:00', [ev('e1', SEX14, { confirmado_titulo: true, summary: '✔ Consulta' })], []);
   t('Codex L07 controle: ✔ posto pela equipe (sem lembrete antigo) vale como confirmado', r.tipos === '' && r.marcar.length === 0, r.tipos);
@@ -284,7 +286,7 @@ tenta('codex agenda', () => {
   // Problema 6: lembrete que não chegou (falha, pausado, pendente) não conta para o aviso "não respondeu".
   r = escolher('2026-12-03T12:00:00-03:00', [ev('e1', QUI14)], [env('48h', QUI14, 'falha'), env('vespera', QUI14, 'pausado')]);
   t('Codex problema 6: lembretes que não chegaram não geram aviso "não respondeu" (e não saem de novo)', r.tipos === '2h', r.tipos);
-  r = escolher('2026-12-01T14:00:00-03:00', [ev('e1', QUI14)]);
+  r = escolher('2026-12-02T18:00:00-03:00', [ev('e1', QUI14)]);
   t('Codex problema 6: lembrete novo sai como "pendente"', r.lote[0] && r.lote[0].status === 'pendente', r.lote[0] && r.lote[0].status);
 });
 tenta('codex eventos', () => {

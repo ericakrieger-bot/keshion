@@ -1,6 +1,6 @@
 # Lembretes de consulta (30/11/2026, Pacote antes do piloto, parte 5). Plano e decisões da Erica: PLANO-LEMBRETES.md.
 # Fluxo próprio, "Lembretes", que roda a cada 30 minutos: lê a agenda do Google dos próximos 3 dias e manda, pelo fluxo
-# de Envio de sempre, o lembrete de 48 horas, o da véspera e o de 2 horas antes para os eventos que têm "WhatsApp: 55..."
+# de Envio de sempre, o lembrete da véspera (pede confirmação) e o de 2 horas antes (só aviso) para os eventos que têm "WhatsApp: 55..."
 # na descrição. Sem resposta até 2 horas antes, a equipe recebe um aviso, uma vez só. Texto fixo: nenhum custo de IA.
 # Cada envio vira uma linha na tabela lembretes (schema-clara.sql): o mesmo lembrete nunca sai duas vezes.
 # A resposta do paciente entra pelo atendimento de sempre ("Decidir a ação", trecho "Parte 5").
@@ -107,12 +107,8 @@ for (const ev of (lidos.eventos || [])) {
   if (permitido(agora)) {
     const v = vespera(ini);
     const vesperaAgora = !ja.has('vespera') && !!v && agora >= v && !mesmoDia(agora, ini) && falta > 2 * H;
-    // 48 horas antes (pula se já está a menos de 30 h, se o evento foi criado há menos de 24 h ou se a véspera já saiu
-    // ou sai agora, como na consulta de segunda com a clínica aberta no sábado: a véspera cobre).
-    const criadoHa = ev.criado ? agora.getTime() - new Date(ev.criado).getTime() : Infinity;
-    if (!ja.has('48h') && !ja.has('vespera') && !vesperaAgora && !confirmou && falta <= 48 * H && falta >= 30 * H && criadoHa >= 24 * H)
-      lote.push(novo('48h', oi + ' Passando para lembrar da sua consulta ' + noDia(p) + ', ' + dd(p.d) + '/' + dd(p.m) + ', às ' + hora(p)
-        + (DENTISTA ? ', ' + DENTISTA : '') + '. Você confirma?'));
+    // Lembrete de 48 horas: retirado em 30/11/2026 (decisão da Erica). A véspera é o lembrete que pede confirmação e o de
+    // 2 horas é só aviso. Linhas antigas com tipo '48h' na tabela continuam valendo como "já pediu confirmação".
     // Véspera: a partir das 18h do dia de envio anterior, até o fim desse dia (nunca no dia da consulta).
     if (vesperaAgora) {
       const quando = mesmoDia(new Date(agora.getTime() + 24 * H), ini) ? 'Amanhã' : (p.dow === 0 || p.dow === 6 ? 'No ' : 'Na ') + DIAS[p.dow];

@@ -36,6 +36,12 @@ A Clara (assistente de WhatsApp da clínica demo da Dra. Suzana) **roda no n8n p
 | Testes | lista e registro de rodadas em `tecnico/testes-checklist.md`; scripts em `tecnico/teste-ab/`. Números com prefixo `554199900` nunca saem pelo WhatsApp. **Um teste por vez e só na conversa de testes da Erica** |
 | Backup | todo dia às 03h, criptografado, no Google Drive da conta da demo (30 dias). Resultado em `/opt/keshion/backups/STATUS-BACKUP.txt`. Restauração: `tecnico/servidor-n8n.md`, seção Backup |
 
+## 30/11, noite: próximo pacote em construção (NADA publicado)
+
+- **Respostas da Erica:** frase "Só para eu entender..." aprovada; texto da base aprovado; **tirar o lembrete de 48 h** (fica a véspera, que pede confirmação, e o de 2 h, só aviso); itens 7 a 10 do Codex e o que couber de 11 a 15 vão **todos juntos no próximo pacote, com um teste só no fim**; push liberado (a confirmar aqui na sessão técnica).
+- **Já feito na branch:** retirada do 48 h (`lembretes.py`, `teste_lembretes.js`, base da demo, nota no `PLANO-LEMBRETES.md`). Testes locais verdes nas duas clínicas.
+- **Plano completo e decisões pendentes:** `tecnico/n8n/PLANO-PROXIMO-PACOTE.md` (inclui a lista das falhas do Codex que são decisão aprovada, como L06 e H02).
+
 ## 30/11, 14h57 a 15h04 do servidor: correções da revisão Codex PUBLICADAS (demo e clínica de teste)
 
 - **O quê:** correções dos problemas 1, 2, 3, 4, 5, 6, 11, 13 e 14 do relatório `tecnico/codex/revisao-codex-2026-11-30.md` (evidências em `tecnico/codex/evidencias-2026-11-30/`), na branch `feat/pacote-antes-do-piloto` (pasta `keshion-wt-pacote`). Resumo e passo a passo: seção "Rodada 2" de `tecnico/n8n/PLANO-PUBLICACAO-pacote-antes-do-piloto.md`.
