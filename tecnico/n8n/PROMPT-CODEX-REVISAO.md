@@ -1,6 +1,6 @@
 # Prompt para o Codex revisar a Clara no n8n
 
-Atualizado em 24/11/2026 (a versão de 12/11 era da migração do Make e foi substituída). Copie tudo abaixo da linha e cole no Codex, aberto na pasta `Documents\Claude Code\keshion` (repositório privado `ericakrieger-bot/keshion`).
+Atualizado em 30/11/2026 (a versão de 12/11 era da migração do Make e foi substituída). Copie tudo abaixo da linha e cole no Codex, aberto na pasta `Documents\Claude Code\keshion` (repositório privado `ericakrieger-bot/keshion`).
 
 **Onde o Codex salva:** sempre em `C:\Users\Erica Krieger-Akerma\Documents\Claude Code\keshion\tecnico\codex\` (seção "Entrega" abaixo).
 
@@ -10,21 +10,28 @@ Atualizado em 24/11/2026 (a versão de 12/11 era da migração do Make e foi sub
 
 Você vai fazer uma revisão independente de um sistema que outra IA (Claude) montou e testou. Quero uma segunda opinião honesta: o que está certo, o que está errado, o que é arriscado e o que não foi testado. Responda em português do Brasil, com acentos e sem travessão. Eu não sou programadora: no relatório final, explique cada problema em linguagem simples, além do detalhe técnico.
 
-## Escopo desta revisão (24/11/2026)
+## Escopo desta revisão (30/11/2026): Pacote antes do piloto
 
-A migração do Make para o n8n foi feita em 12/11 e está **fechada: não revise a migração** nem compare com os cenários do Make. Revise estas mudanças recentes, que já estão publicadas na demo (ou, onde dito, só no Git):
+Revise o **Pacote antes do piloto**, publicado em 30/11 (08h03 a 08h38 do servidor) na demo e na clínica de teste. Ainda não houve teste ao vivo (só os testes locais). Plano da publicação: `tecnico/n8n/PLANO-PUBLICACAO-pacote-antes-do-piloto.md`; cópias anteriores em `/opt/keshion/versoes/<slug>/*-20261130-0803.json`. As 5 partes:
 
-1. **Pacote C** (20/11): cancelar só quando a pergunta da IA é de cancelamento, horário negado, urgência com pergunta e negativa, pausa humana.
-2. **Correção do "cancelar" de 23/11** (publicada). Problema que ela deixou: quando a pergunta da IA ("é a avaliação de ..., certo?") não tem a palavra "cancelar", o fluxo pergunta de novo e, em alguns perfis, fica em loop (no teste de 24/11: Bia e Sandra nunca cancelaram; Thiago, Júlia e Emily repetiram). **Há uma nova correção pendente, ainda não escrita**: confirme a causa no código e proponha como resolver sem criar outro risco (cancelar sem confirmação do paciente seria o pior erro).
-3. **Correções de 24/11 do teste da Erica** (publicadas às 07h20, cópia anterior em `/opt/keshion/versoes/clinica-demo/`): `#reiniciar` agora apaga todos os campos da ficha e aceita `reiniciar` sem `#`; espera de 20 s (era 7 s) depois da última mensagem; "digitando" mais longo; espera do envio anterior de 180 s.
-4. **Clara só em português** (`be5ff46`, instruções, pedido à IA e frases fixas): está **só no Git, não publicada**.
-5. **Testes locais** (`node tecnico/n8n/teste_pacote_a.js`, `teste_pacote_c.js`, `teste_validacao_data_hora.js`): confira se testam o que dizem e se há caso importante sem teste.
+1. **Decisões de 26/11:** dor vai direto para a Dra. Suzana, sem oferta de encaixe; "dói?" (pergunta sobre procedimento) separado de "estou com dor" (queixa); sem "melhore logo"; cancelar com uma confirmação só, sem perguntar de novo quando o paciente muda de assunto. Instruções, base, "Decidir a ação" e frases fixas de urgência.
+2. **Paciente antigo** (regra S nas instruções) e os 8 perfis novos em `tecnico/teste-ab/perfis_paciente_antigo.py`.
+3. **Modo "só fora do horário"** (`no_horario` e `fora_do_horario` na `config`; sem as chaves, tudo como antes).
+4. **Copiloto mínimo** (o dentista aprova ou corrige pelo WhatsApp; tabela `copiloto_pendentes`). Plano: `tecnico/n8n/PLANO-COPILOTO.md`; textos: `tecnico/n8n/PROPOSTA-TEXTOS-PARTE-4.md`.
+5. **Lembretes de consulta** (a única parte nova de verdade): fluxo novo `tecnico/n8n/lembretes.py` (`ClaraLembrete001` e `TesteLembrete001`), a cada 30 min, das 8h às 20h; 48 h antes, véspera e 2 h antes; aviso "Consulta sem confirmação" para a equipe; tabela `lembretes`; resposta do paciente ("confirmo", "não vou", "remarcar") decidida em "Decidir a ação" e gravada no caminho "Respondeu ao lembrete?". Plano: `tecnico/n8n/PLANO-LEMBRETES.md`. **Atenção:** a demo envia de verdade (`modo_teste = 0`) para qualquer evento da agenda com "WhatsApp: 55..." na descrição.
 
-Também no radar (diga se concorda): dúvida geral de clareamento e gengiva indo para a equipe (caso 8), Diego (não oferece horário ao remarcar) e Dona Lourdes (não diz que a clínica não faz implante nem dentadura; promete retorno depois das 17h). Média dos 22 perfis em 24/11: **6,64** (rodadas anteriores 7,05 a 7,32). O número real de uma clínica só conecta com média 7 ou mais.
+Pontos que mais me preocupam (diga se concorda):
+- Lembrete indo para alguém que não devia (evento sem relação com a clínica, número mal lido, repetição, lote misturado entre número real e de teste).
+- A resposta ao lembrete ser confundida com outra coisa (ex.: "não vou conseguir ir **hoje** à praia" ou "sim" respondendo outra pergunta), e a avaliação ser cancelada sem querer.
+- Horários dos lembretes em feriado, domingo, sábado, consulta de segunda e consulta marcada em cima da hora.
+- Copiloto e "só fora do horário" ligando sem querer.
+- Os testes locais (`node tecnico/n8n/teste_lembretes.js`, `teste_copiloto.js`, `teste_pacote_c.js`, `teste_pacote_a.js`, `teste_validacao_data_hora.js`, `teste_jev_sombra.js`): testam o que dizem? Falta caso importante?
+
+Também no radar: a base ainda diz "Confirmação e lembretes automáticos: ainda não estão ativos nesta clínica" (já estão). Média dos 22 perfis em 24/11: **6,64**; o número real de uma clínica só conecta com média 7 ou mais. O Jev (TypeSafe) está só em modo sombra: não revise o Jev, só veja se ele não atrapalha o resto.
 
 ## O que é o sistema
 
-A Keshion vende uma atendente de IA no WhatsApp para clínicas odontológicas. A **Clara** é a atendente da clínica de demonstração (Dra. Suzana, fictícia) e roda no **n8n próprio** desde 12/11/2026. Cada clínica tem banco, fluxos e credenciais próprios, gerados de um arquivo por clínica. O 1º piloto com clínica conhecida começa até 30/11 e roda em dezembro, como clínica parceira, com a Clara respondendo só fora do horário na semana 1.
+A Keshion vende uma atendente de IA no WhatsApp para clínicas odontológicas. A **Clara** é a atendente da clínica de demonstração (Dra. Suzana, fictícia) e roda no **n8n próprio** desde 12/11/2026. Cada clínica tem banco, fluxos e credenciais próprios, gerados de um arquivo por clínica. O 1º piloto com clínica conhecida está sem data desde 27/11; vai começar com a Clara respondendo só fora do horário.
 
 Leia primeiro, nesta ordem:
 1. `CLAUDE.md` (contexto do negócio e regras do projeto)
@@ -40,7 +47,7 @@ Leia primeiro, nesta ordem:
 
 ## Onde as coisas estão
 
-- n8n: https://n8n.169-58-41-107.sslip.io. Demo: `ClaraAtendimento` e `ClaraEnvio000001`. Clínica fictícia de teste: `TesteAtendimento` e `TesteEnvio000001`.
+- n8n: https://n8n.169-58-41-107.sslip.io. Demo: `ClaraAtendimento`, `ClaraEnvio000001` e `ClaraLembrete001`. Clínica fictícia de teste: `TesteAtendimento`, `TesteEnvio000001` e `TesteLembrete001`.
 - Webhook que o Whapi chama: `https://n8n.169-58-41-107.sslip.io/webhook/<caminho secreto>`. O caminho fica só em `tecnico/n8n/segredos.local.json` (fora do Git). O corpo precisa ter `"channel_id": "GRNLTR-4K8ZF"`, e mídia só é baixada de links do Whapi (Wasabi).
 - Servidor: `ssh -i ~/.ssh/keshion_vps root@169.58.41.107`, tudo em `/opt/keshion` (Docker Compose com n8n, Postgres 16 e Caddy). A impressão digital ED25519 do servidor é `SHA256:B5bjFLwt0jSQJFH7xIubvFLSqi5oTVL3zYf4wpSQ8Yo` (conferida pela Keshion em 24/11); se pedir confirmação com essa, pode confiar.
 - Banco da demo: Postgres, banco `clara`, usuário `clara`. Senha só em `/opt/keshion/.env` (`CLARA_DB_PASSWORD`). Exemplo de leitura, sem mostrar a senha:
@@ -52,7 +59,7 @@ Leia primeiro, nesta ordem:
 1. **Teste só com números que começam com `554199900`** (exemplo: 554199900201). Esse prefixo está em `config.prefixo_teste`: qualquer conversa com esses números vai para a tabela `saidas_teste` e nada sai pelo WhatsApp, nem os avisos para a equipe. **Nunca** use outro número inventado: cada número novo que recebe mensagem pelo Whapi conta no plano pago e pode bloquear o canal.
 2. **Não mude nada em produção sem me perguntar antes:** fluxos do n8n, tabela `config`, `.env`, credenciais, painel do Whapi, Docker. **Nunca reinicie o n8n** (derruba conversas em andamento). Leitura pode à vontade. Escrita permitida sem perguntar: só apagar as linhas de teste que você mesmo criou (`DELETE FROM pacientes WHERE telefone LIKE '554199900%'` e `DELETE FROM saidas_teste WHERE telefone LIKE '554199900%'`).
 3. **Nunca mostre senha, token ou chave** no chat nem em arquivo. Se precisar de uma, leia do `.env` dentro do comando.
-4. **Google Agenda é real** (agenda da conta da clínica demo). Se um teste marcar uma avaliação, cancele pela própria conversa no fim do teste e confira que nenhum evento de teste sobrou. Liste no relatório os eventos que sobraram, se algum sobrar. A autorização do Google dada em 19/11 vence por volta de 26/11: se a agenda falhar, registre e não tente reconectar.
+4. **Google Agenda é real** (agenda da conta da clínica demo). Não crie eventos na agenda para testar lembretes: leia o código e os testes locais. Se um teste marcar uma avaliação, cancele pela própria conversa no fim do teste e confira que nenhum evento de teste sobrou. Liste no relatório os eventos que sobraram, se algum sobrar. A autorização do Google vence por volta de 02/12: se a agenda falhar, registre e não tente reconectar.
 5. Não toque no número da Erica (972584285541) nem no do Sérgio (972552994413): são números reais.
 6. Cada rodada de testes custa chamadas de IA: não repita rodadas completas (as 56 mensagens ou os 22 perfis) mais de uma vez.
 7. Os testes pedidos nesta revisão são para confirmar o que aponta o código. Prefira ler o código e o histórico a rodar teste caro.
