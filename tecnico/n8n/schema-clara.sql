@@ -76,5 +76,25 @@ CREATE TABLE IF NOT EXISTS copiloto_pendentes (
 );
 CREATE INDEX IF NOT EXISTS copiloto_pendentes_pendentes ON copiloto_pendentes (status, telefone);
 
+-- Lembretes de consulta (30/11/2026, Pacote antes do piloto, parte 5; plano em PLANO-LEMBRETES.md). Seguro rodar de novo.
+-- Uma linha por mensagem que saiu: evita envio repetido e vira o relatório de faltas do piloto.
+-- tipo: 48h, vespera, 2h ou sem_resposta (aviso para a equipe). status: enviado, confirmado, nao_vai, remarcar ou aviso.
+CREATE TABLE IF NOT EXISTS lembretes (
+  id            bigserial PRIMARY KEY,
+  evento        text NOT NULL,                -- id do evento na agenda do Google
+  telefone      text NOT NULL,                -- WhatsApp do paciente (da descrição do evento)
+  inicio        timestamptz NOT NULL,         -- início da consulta quando o lembrete saiu (remarcou: lembretes novos)
+  tipo          text NOT NULL,
+  texto         text,
+  status        text NOT NULL DEFAULT 'enviado',
+  resposta      text,                         -- o que o paciente respondeu
+  enviado_em    timestamptz NOT NULL DEFAULT now(),
+  respondido_em timestamptz,
+  UNIQUE (evento, tipo, inicio)
+);
+CREATE INDEX IF NOT EXISTS lembretes_telefone ON lembretes (telefone, enviado_em);
+ALTER TABLE pacientes ADD COLUMN IF NOT EXISTS lembrete_evento text;        -- evento do último lembrete que espera resposta
+ALTER TABLE pacientes ADD COLUMN IF NOT EXISTS lembrete_em timestamptz;     -- quando saiu (a resposta vale por 24 h)
+
 -- Os valores da tabela config (aprovador, prefixo_teste, instruções, base...) vêm do clinica.json
 -- de cada clínica: rodar preparar_banco.py <slug>, que inclui este arquivo e preenche a config.

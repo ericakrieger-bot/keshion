@@ -12,9 +12,14 @@
   "cidade": "Curitiba",
   "fuso": "America/Sao_Paulo",
   "duracao_avaliacao_min": 60,
+  "lembretes": {
+    "_leia": "Lembrete de consulta 48 h antes, na véspera e 2 h antes, pelo WhatsApp (plano em tecnico/n8n/PLANO-LEMBRETES.md). Só para eventos da agenda com \"WhatsApp: 55...\" na descrição. Ligado: o gerador cria o fluxo Lembretes (fluxos.id_lembretes). Para desligar na hora sem publicar: config.lembretes = nao no banco.",
+    "ligado": true
+  },
   "fluxos": {
     "id_atendimento": "TesteAtendimento",
-    "id_envio": "TesteEnvio000001"
+    "id_envio": "TesteEnvio000001",
+    "id_lembretes": "TesteLembrete001"
   },
   "whapi": {
     "canal": "TESTE-ISOLAMENTO"

@@ -29,6 +29,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (tmp / "tecnico" / "n8n").mkdir(parents=True)
     shutil.copy(GERADOR, tmp / "tecnico" / "n8n" / "gerar_fluxos.py")
     shutil.copy(AQUI / "preparar_banco.py", tmp / "tecnico" / "n8n" / "preparar_banco.py")
+    shutil.copy(AQUI / "lembretes.py", tmp / "tecnico" / "n8n" / "lembretes.py")   # 30/11: lembretes de consulta
     shutil.copy(AQUI / "jev_sombra.py", tmp / "tecnico" / "n8n" / "jev_sombra.py")   # 30/11: o gerador importa o Jev (modo sombra)
     shutil.copy(AQUI / "alerta-keshion.json", tmp / "tecnico" / "n8n" / "alerta-keshion.json")
     shutil.copy(AQUI / "schema-clara.sql", tmp / "tecnico" / "n8n" / "schema-clara.sql")
@@ -41,7 +42,7 @@ with tempfile.TemporaryDirectory() as tmp:
     cli.pop("compartilha_para_teste", None)
     cli.update({"slug": SLUG, "banco": "clinica_real_teste", "nome_clinica": "Clínica real de teste", "nome_assistente": "Ana",
                 "arquivos": {"instrucoes": "instrucoes.md", "base": "base.md"}})
-    cli["fluxos"] = {"id_atendimento": "RealAtendimento1", "id_envio": "RealEnvio0000001"}
+    cli["fluxos"] = {"id_atendimento": "RealAtendimento1", "id_envio": "RealEnvio0000001", "id_lembretes": "RealLembretes001"}   # 30/11: lembretes
     cli["config_no_banco"]["numeros_keshion"] = ""        # como manda o roteiro de clínica nova
     cli["config_no_banco"]["modo_teste"] = "1"
     arq = pasta / "clinica.json"

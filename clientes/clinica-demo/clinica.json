@@ -8,9 +8,14 @@
   "cidade": "Curitiba",
   "fuso": "America/Sao_Paulo",
   "duracao_avaliacao_min": 60,
+  "lembretes": {
+    "_leia": "Lembrete de consulta 48 h antes, na véspera e 2 h antes, pelo WhatsApp (plano em tecnico/n8n/PLANO-LEMBRETES.md). Só para eventos da agenda com \"WhatsApp: 55...\" na descrição. Ligado: o gerador cria o fluxo Lembretes (fluxos.id_lembretes). Para desligar na hora sem publicar: config.lembretes = nao no banco.",
+    "ligado": true
+  },
   "fluxos": {
     "id_atendimento": "ClaraAtendimento",
     "id_envio": "ClaraEnvio000001",
+    "id_lembretes": "ClaraLembrete001",
     "semente_webhook": "clara-webhook"
   },
   "whapi": {

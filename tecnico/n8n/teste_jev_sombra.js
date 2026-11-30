@@ -40,7 +40,8 @@ t('modelo fixo jev-1.14.0 (nunca jev-latest)', /'jev-1\.14\.0'/.test(nos[MONTAR]
 const yMax = Math.max(...comJev.nodes.filter(n => !/Jev/.test(n.name)).map(n => n.position[1]));
 t('caminho do Jev fica abaixo de todos os outros nós (roda depois da resposta ao paciente)', JEV.every(n => nos[n].position[1] > yMax), 'yMax=' + yMax);
 const saidasDecidir = comJev.connections['Decidir a ação'].main[0].map(c => c.node);
-t('"Decidir a ação" continua indo para "Qual ação?" e ganha só o ramo do Jev', saidasDecidir.length === 2 && saidasDecidir.includes('Qual ação?') && saidasDecidir.includes(MONTAR));
+// 30/11: o ramo lateral dos lembretes ("Respondeu ao lembrete?") também sai de "Decidir a ação".
+t('"Decidir a ação" continua indo para "Qual ação?" e ganha só o ramo do Jev', saidasDecidir.filter(n => n !== 'Respondeu ao lembrete?').length === 2 && saidasDecidir.includes('Qual ação?') && saidasDecidir.includes(MONTAR));
 // (os "se" ganham um id aleatório a cada geração: esse campo fica fora da comparação)
 const limpo = ns => JSON.stringify(ns).replace(/"id":"[0-9a-f-]{36}","leftValue"/g, '"leftValue"');
 t('fora do Jev, os nós são idênticos aos do fluxo sem Jev', limpo(comJev.nodes.filter(n => !/Jev/.test(n.name))) === limpo(semJev.nodes));

@@ -1,6 +1,6 @@
 # Plano: confirmação e lembrete de consulta (Pacote antes do piloto, parte 5)
 
-Escrito em 30/11/2026. **Ainda sem código: só construir depois do OK da Erica.**
+Escrito em 30/11/2026. **Construído em 30/11** (branch `feat/pacote-antes-do-piloto`): `lembretes.py` (fluxo novo), trecho "Parte 5" em "Decidir a ação", SQL em `schema-clara.sql` e teste local `teste_lembretes.js` (70 casos). **Ainda não publicado.**
 
 ## Em 4 linhas
 
@@ -76,6 +76,21 @@ Nenhum custo novo de IA: o lembrete é texto fixo. Só a resposta do paciente pa
 ## Perguntas para a Erica (uma por vez)
 
 1. A lista vem da agenda toda, só com eventos que tenham `WhatsApp:` na descrição (recomendado), ou só das avaliações que a Clara marcou?
+   **Decidido (30/11): agenda toda, só eventos com `WhatsApp:` na descrição.**
 2. Os horários (8h às 20h, véspera às 18h, 2 horas antes) servem?
+   **Decidido (30/11): sim.**
 3. Os textos do item 3 servem? (Na clínica real, a dentista aprova.)
+   **Decidido (30/11): sim.**
 4. Sem resposta até 2 horas antes, a equipe recebe aviso (recomendado) ou não?
+   **Decidido (30/11): sim, avisar.**
+
+## Detalhes que entraram na construção (30/11)
+
+- **Sábado:** só conta como dia de envio se a clínica abre no sábado (`horario_atendimento`). Na demo abre, então a véspera de consulta de segunda sai no sábado às 12h.
+- **48 h:** também é pulado se o evento foi criado há menos de 24 horas (quem acabou de marcar não recebe "Você confirma?" logo depois) ou se a véspera já saiu ou sai na mesma rodada.
+- **Véspera perdida** (n8n fora do ar às 18h): sai em qualquer rodada até as 20h daquele dia; no dia da consulta, não sai mais (o "amanhã" estaria errado).
+- **Aviso à equipe de consulta cedo** (8h ou 9h): as 2 horas antes caem fora do horário, então o aviso sai às 19h30 do dia de envio anterior, se ninguém respondeu à véspera.
+- **Quem desistiu** ("não vou" ou "quero remarcar") e **quem está com a Dra. no celular** (pausado) não recebem mais lembretes daquele horário. Se a consulta muda de horário, os lembretes recomeçam para o horário novo.
+- **Confirmou pelo WhatsApp:** a próxima rodada põe "✔ " no título do evento no Google (a equipe vê quem confirmou). Título que a equipe já marcou com ✔ conta como confirmado.
+- **Resposta com pergunta** ("sim, confirmo! qual o endereço?"): grava a confirmação e a IA responde a pergunta.
+- Número de teste e número real nunca vão no mesmo lote para o Envio (senão o lote real cairia em `saidas_teste`).

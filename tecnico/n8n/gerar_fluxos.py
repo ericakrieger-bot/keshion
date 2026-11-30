@@ -29,6 +29,9 @@ for _k in ("anthropic", "openai", "whapi", "google", "pg"):
         sys.exit("Falta a credencial '" + _k + "' em credenciais_n8n de " + str(_ARQ) + ".")
 ID_ENVIO = CLI["fluxos"]["id_envio"]
 ID_ATEND = CLI["fluxos"]["id_atendimento"]
+# Lembretes de consulta (30/11, parte 5 do Pacote antes do piloto): fluxo próprio, só quando ligado no clinica.json.
+LEMBRETES = bool((CLI.get("lembretes") or {}).get("ligado"))
+ID_LEMBRETES = CLI["fluxos"].get("id_lembretes") or ""
 SEMENTE_WEBHOOK = CLI["fluxos"].get("semente_webhook") or (SLUG + "-webhook")
 # O caminho do webhook funciona como senha: fica só em segredos.local.json (fora do Git), uma entrada por clínica.
 _SEG = PASTA / "segredos.local.json"
@@ -82,6 +85,8 @@ if not all(re.fullmatch(r"\d\d-\d\d", str(b.get("de"))) and re.fullmatch(r"\d\d-
     _erros.append("agenda.regras.bloqueios precisa ter itens {\"de\": \"MM-DD\", \"ate\": \"MM-DD\"}")
 if ID_ATEND == ID_ENVIO:
     _erros.append("id_atendimento e id_envio precisam ser diferentes")
+if LEMBRETES and (not re.fullmatch(r"[A-Za-z0-9]{16}", ID_LEMBRETES) or ID_LEMBRETES in (ID_ATEND, ID_ENVIO)):
+    _erros.append("fluxos.id_lembretes precisa ter exatamente 16 letras ou números, diferente dos outros dois (lembretes ligados)")
 if not re.fullmatch(r"\d{10,15}", AVISO_FALHA_ENVIO):
     _erros.append("numero em alerta-keshion.json precisa ser só números, com o código do país")
 if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", SLUG):
@@ -98,8 +103,8 @@ for _outra in sorted((RAIZ / "clientes").glob("*/clinica.json")):
     def _igual(rotulo, a, b):
         if a and b and a == b and "PREENCHER" not in str(a):
             _erros.append(rotulo + " igual ao de " + os_ + " (" + str(_outra.relative_to(RAIZ)) + ")")
-    _ids_outra = {o["fluxos"].get("id_atendimento"), o["fluxos"].get("id_envio")}
-    for _id in (ID_ATEND, ID_ENVIO):
+    _ids_outra = {o["fluxos"].get("id_atendimento"), o["fluxos"].get("id_envio"), o["fluxos"].get("id_lembretes")} - {None, ""}
+    for _id in (ID_ATEND, ID_ENVIO) + ((ID_LEMBRETES,) if LEMBRETES else ()):
         if _id in _ids_outra:
             _erros.append("id de fluxo " + _id + " já é usado por " + os_)
     _igual("semente_webhook", SEMENTE_WEBHOOK, o["fluxos"].get("semente_webhook") or (os_ + "-webhook"))
@@ -363,8 +368,28 @@ const FRASES = {
     // encaixe no mesmo dia com a Dra. já fora). Sem promessa de horário nem de quem vai atender.
     // 30/11 (decisão de 26/11): sem "melhore logo" e sem encaixe; a mensagem vai para a dentista.
     urgencia: 'Puxa, sinto muito. Vou passar sua mensagem __PARA_DENTISTA__ agora. Se piorar, procure um pronto atendimento.',
-    urgencia_grave: 'Puxa, sinto muito. Com esse sintoma, procure agora um pronto-socorro ou ligue para o 192, sem esperar o nosso retorno. Vou passar sua mensagem __PARA_DENTISTA__.' }
+    urgencia_grave: 'Puxa, sinto muito. Com esse sintoma, procure agora um pronto-socorro ou ligue para o 192, sem esperar o nosso retorno. Vou passar sua mensagem __PARA_DENTISTA__.',
+    // 30/11 (lembretes, textos aprovados pela Erica): respostas fixas ao lembrete de consulta.
+    lembrete_confirmado: t => 'Confirmado! Te esperamos ' + t + '.',
+    lembrete_nao_vai: 'Tudo bem, vou avisar a nossa equipe para liberar o horário. Quer que a gente remarque?',
+    lembrete_remarcar: 'Claro! Qual dia e período (manhã ou tarde) ficam melhores para você? Vou passar para a nossa equipe confirmar.' }
 };
+// Lembretes (30/11): "na quinta, às 14h" no fuso da clínica.
+function diaHora(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return 'marcada';
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: '__FUSO__', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' })
+    .formatToParts(d).map(x => [x.type, x.value]));
+  const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday);
+  const nome = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][dow];
+  return (dow === 0 || dow === 6 ? 'no ' : 'na ') + nome + ', às ' + Number(p.hour) + 'h' + (p.minute !== '00' ? p.minute : '');
+}
+// Lembrete que pede confirmação, enviado há menos de 24 h, ainda sem resposta e com a consulta no futuro.
+function lembretePendente(f) {
+  const l = f && f.lembrete;
+  return !!l && typeof l === 'object' && !!f.lembrete_evento && l.evento === f.lembrete_evento && l.status === 'enviado'
+    && !!f.lembrete_em && Date.now() - new Date(f.lembrete_em).getTime() < 86400000 && new Date(l.inicio) > new Date();
+}
 // Data da avaliação (texto já guardado na ficha).
 function quandoLg(iso, lg, padrao) { return padrao || 'que está marcada'; }
 """
@@ -617,14 +642,17 @@ SELECT p.*,
   (SELECT valor FROM config WHERE chave = '_base') AS base,
   coalesce((SELECT valor FROM config WHERE chave = 'modelo'), 'claude-haiku-5-5') AS modelo,
   (SELECT valor FROM config WHERE chave = 'aprovador') AS aprovador,
-  (SELECT valor FROM config WHERE chave = 'local_avaliacao') AS local_avaliacao
+  (SELECT valor FROM config WHERE chave = 'local_avaliacao') AS local_avaliacao,
+  -- 30/11 (lembretes): o último lembrete que pede confirmação e ainda espera a resposta deste paciente.
+  (SELECT row_to_json(l) FROM lembretes l WHERE l.telefone = p.telefone AND l.evento = p.lembrete_evento
+     AND l.tipo IN ('48h', 'vespera') ORDER BY l.enviado_em DESC LIMIT 1) AS lembrete
 FROM pacientes p WHERE p.telefone = $1::text AND p.ultimo_id = $2::text;
 """, "[ $('Guardar na fila (ignora repetida)').first().json.telefone, $('Guardar na fila (ignora repetida)').first().json.ultimo_id ]", (2540, 100))
 http(A, "Ver horários ocupados (90 dias)", "POST", GCAL + "/freeBusy", (2780, 100), cred="google",
      onError="continueRegularOutput",
      body_expr="{ timeMin: new Date().toISOString(), timeMax: new Date(Date.now() + 91 * 86400000).toISOString(), timeZone: '" + TZ + "', items: [{ id: '__CALENDARIO__' }] }")
 
-code(A, "Montar o pedido para a IA", r"""
+code(A, "Montar o pedido para a IA", COMUM_JS + r"""
 const f = $('Ler ficha e instruções (só a última responde)').first().json;
 const fila = $('Guardar na fila (ignora repetida)').first().json;
 const r = $input.first().json || {};
@@ -661,7 +689,15 @@ const conteudo =
       // 26/11: a equipe assumiu o cancelamento; a IA não volta a perguntar (Júlia em loop em 25/11).
       ? 'CANCELAMENTO COM A EQUIPE: o paciente falou em cancelar a avaliação de ' + f.avaliacao_texto + ' e a equipe vai confirmar com ele. Não pergunte de novo se pode cancelar. Responda as outras perguntas normalmente. Se ele disser com clareza que quer cancelar, use a ação cancelar.\n'
       : 'CANCELAMENTO ESPERANDO CONFIRMAÇÃO:você perguntou se o paciente quer cancelar a avaliação de ' + f.avaliacao_texto +
-      '. Se ele confirmar (sim, pode, isso, valeu...), use a ação cancelar. Se ele fizer uma pergunta, responda e, no fim, pergunte de novo se pode cancelar essa avaliação, citando dia e hora. Se ele disser que quer manter, use responder e diga que continua marcada. Se disser que a avaliação é de outra pessoa (filho, filha), isso não é um não: continue a confirmação.\n')
+      '. Se ele confirmar (sim, pode, isso, valeu...), use a ação cancelar. Se ele fizer uma pergunta, responda só o que foi perguntado, sem perguntar de novo do cancelamento. Se ele disser que quer manter, use responder e diga que continua marcada. Se disser que a avaliação é de outra pessoa (filho, filha), isso não é um não: continue a confirmação.\n')
+    : '') +
+  // 30/11 (lembretes): a assistente mandou um lembrete de consulta e espera a confirmação (vale 24 h).
+  (lembretePendente(f)
+    ? 'LEMBRETE DE CONSULTA ESPERANDO RESPOSTA: você mandou um lembrete da consulta de ' + diaHora(f.lembrete.inicio) + ' e perguntou se o paciente confirma. '
+      + 'Se ele confirmar, responda só que está confirmado. '
+      + (f.avaliacao_evento && f.avaliacao_evento === f.lembrete_evento
+        ? 'Essa consulta é a avaliação que você marcou: se ele disser que não vai ou quiser remarcar, siga as regras de cancelar e remarcar.\n'
+        : 'Essa consulta foi marcada pela equipe: você NÃO cancela, NÃO remarca e NÃO oferece horários para ela. Se ele disser que não vai ou quiser remarcar, diga que vai avisar a equipe (ação humano).\n')
     : '') +
   'Nome completo: ' + (f.nome_completo || 'ainda não disse') + '\n' +
   'Telefone de contato: ' + (f.telefone_contato || 'ainda não disse') + '\n' +
@@ -763,6 +799,43 @@ if (copiloto && ['agendar', 'remarcar', 'cancelar'].includes(ia.acao)) {
   const verboC = { agendar: 'marcar', remarcar: 'remarcar', cancelar: 'cancelar' }[ia.acao];
   ia.motivo = 'Pedido para ' + verboC + ' avaliação' + (ia.inicio ? ' (horário citado: ' + ia.inicio + ')' : '') + (ia.motivo ? '. ' + ia.motivo : '');
   ia.acao = 'humano';
+}
+// Parte 5 (30/11, lembretes): resposta ao lembrete de consulta, decidida aqui depois da IA, como no cancelar.
+// Confirmou: resposta fixa e grava. Não vai ou quer remarcar: avaliação da assistente segue o cancelar e o remarcar de hoje;
+// consulta da equipe vai para a equipe (a assistente não mexe na agenda dela). Outra coisa: a IA responde e o lembrete segue esperando.
+ia.lembrete_op = ''; ia.lembrete_evento = '';
+if (!copiloto && lembretePendente(f) && !(f.cancelar_evento && f.cancelar_evento === f.avaliacao_evento)) {
+  const pL = norm(pend).replace(/[!.,;]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const daAssistente = !!f.avaliacao_evento && f.avaliacao_evento === f.lembrete_evento;
+  const qL = diaHora(f.lembrete.inicio);
+  const remarcaL = /\b(reagend\w*|remarc\w*|outro horario|outra data|outro dia|(trocar|mudar) (o |de |a )?(horario|dia|data|consulta))\b/.test(pL);
+  const naoVaiL = /\b(nao|n) (vou|vai dar|consigo|posso|poderei|irei|da)\b|\bimprevisto\b|\bdesmarc\w*|\bcancel\w*/.test(pL);
+  const confL = !pend.includes('?') && !naoVaiL && !remarcaL && pL.split(' ').length <= 10
+    && (/^(sim|s|confirmo|confirmado|confirmada|confirma|ok|okay|okk|vou sim|vou|estarei|combinado|certo|claro|beleza|blz|perfeito|fechado|com certeza|tudo certo|pode ser|isso)\b/.test(pL)
+      || /^[\u{1F44D}\u{1F3FB}-\u{1F3FF}\s]+$/u.test(pend.trim()));
+  // "sim, confirmo! qual o endereço?": grava a confirmação e deixa a IA responder a pergunta.
+  const confComPergunta = !confL && !naoVaiL && !remarcaL && /^(sim|confirmo|confirmado|confirmada|vou sim)\b/.test(pL);
+  ia.lembrete_evento = f.lembrete_evento;
+  if (remarcaL || naoVaiL) {
+    ia.lembrete_op = remarcaL ? 'remarcar' : 'nao_vai';
+    if (daAssistente) {
+      // Avaliação da assistente: "não vou" segue a confirmação de cancelar de hoje; "remarcar" segue o remarcar de hoje (a IA).
+      if (!remarcaL && !['cancelar', 'remarcar', 'agendar', 'humano'].includes(ia.acao)) ia.acao = 'cancelar';
+    } else {
+      const temPerguntaIA = [ia.mensagem1, ia.mensagem2, ia.mensagem3].join(' ').includes('?');
+      if (!remarcaL) { ia.mensagem1 = F.lembrete_nao_vai; ia.mensagem2 = ''; ia.mensagem3 = ''; }
+      else if (!['responder', 'humano'].includes(ia.acao) || !temPerguntaIA) { ia.mensagem1 = F.lembrete_remarcar; ia.mensagem2 = ''; ia.mensagem3 = ''; }
+      ia.motivo = (remarcaL ? 'Paciente quer remarcar a consulta de ' : 'Paciente avisou que não vai à consulta de ') + qL + ' (resposta ao lembrete). '
+        + (remarcaL ? 'Combine o novo horário com o paciente.' : 'Liberar o horário na agenda e ver se quer remarcar.');
+      ia.acao = 'humano';
+    }
+  } else if (confL) {
+    ia.lembrete_op = 'confirmado';
+    ia.acao = 'responder'; ia.mensagem1 = F.lembrete_confirmado(qL); ia.mensagem2 = ''; ia.mensagem3 = '';
+  } else if (confComPergunta) {
+    ia.lembrete_op = 'confirmado';
+    if (['agendar', 'remarcar', 'cancelar'].includes(ia.acao)) { ia.acao = 'responder'; ia.mensagem1 = F.lembrete_confirmado(qL); ia.mensagem2 = ''; ia.mensagem3 = ''; }
+  }
 }
 // Pacote E (25/11): cancelar com a operação pendente guardada na ficha (cancelar_evento, cancelar_pedido_em, cancelar_tentativas).
 // Antes o fluxo só olhava o texto da última pergunta e entrava em loop (Bia, Sandra, Thiago e Júlia na rodada de 24/11).
@@ -1289,6 +1362,7 @@ UPDATE pacientes SET
   avaliacao_inicio = CASE $8::text WHEN 'definir' THEN $9::text WHEN 'limpar' THEN NULL ELSE avaliacao_inicio END,
   avaliacao_texto = CASE $8::text WHEN 'definir' THEN $10::text WHEN 'limpar' THEN NULL ELSE avaliacao_texto END,
   avaliacao_evento = CASE $8::text WHEN 'definir' THEN coalesce(nullif($11::text, ''), avaliacao_evento) WHEN 'limpar' THEN NULL ELSE avaliacao_evento END,
+  lembrete_evento = CASE WHEN $8::text IN ('definir', 'limpar') AND lembrete_evento = avaliacao_evento THEN NULL ELSE lembrete_evento END,
   cancelar_evento = CASE $21::text WHEN 'definir' THEN nullif($22::text, '') WHEN 'limpar' THEN NULL ELSE cancelar_evento END,
   cancelar_pedido_em = CASE $21::text WHEN 'definir' THEN now() WHEN 'limpar' THEN NULL ELSE cancelar_pedido_em END,
   cancelar_tentativas = CASE $21::text WHEN 'definir' THEN 0 WHEN 'limpar' THEN 0 WHEN 'somar' THEN coalesce(cancelar_tentativas, 0) + 1 WHEN 'equipe' THEN 99 ELSE cancelar_tentativas END,
@@ -1559,6 +1633,23 @@ L("Montar a despedida", "Enviar a despedida")
 # Jev em modo sombra (25/11, PLANO-JEV-SOMBRA.md): só entra se a clínica tiver a credencial "typesafe" em credenciais_n8n.
 # "--jev-teste" gera uma cópia com credencial falsa em gerados/<slug>-jev-teste/, só para o teste local (teste_jev_sombra.js).
 # "--sem-jev" (26/11) gera em gerados/<slug>-sem-jev/ o fluxo sem o Jev, para o teste local comparar (a demo já tem a credencial).
+# Lembretes (30/11): resposta do paciente ao lembrete. Caminho lateral que sai de "Decidir a ação", bem abaixo no desenho
+# (roda depois da resposta). Erro aqui não para o fluxo. A ficha deixa de esperar a resposta.
+se(A, "Respondeu ao lembrete?", cond("={{ $json.lembrete_op }}", "notEmpty"), (4220, 1200))
+pg(A, "Lembrete: gravar a resposta", r"""
+WITH l AS (
+  UPDATE lembretes SET status = $3::text, resposta = left($4::text, 500), respondido_em = now()
+  WHERE telefone = $1::text AND evento = $2::text AND tipo <> 'sem_resposta' AND status = 'enviado'
+  RETURNING 1
+)
+UPDATE pacientes SET lembrete_evento = NULL, lembrete_em = NULL
+WHERE telefone = $1::text AND lembrete_evento = $2::text
+RETURNING telefone, (SELECT count(*) FROM l) AS lembretes;
+""", "[ $('Ler ficha e instruções (só a última responde)').first().json.telefone, $json.lembrete_evento, $json.lembrete_op, "
+     "$('Ler ficha e instruções (só a última responde)').first().json.pendente ]", (4460, 1200), onError="continueRegularOutput")
+A.link("Decidir a ação", "Respondeu ao lembrete?")
+A.link("Respondeu ao lembrete?", "Lembrete: gravar a resposta", out=0)
+
 JEV_TESTE = "--jev-teste" in sys.argv[2:]
 SEM_JEV = "--sem-jev" in sys.argv[2:]
 if JEV_TESTE:
@@ -1571,7 +1662,13 @@ if "typesafe" in CRED:
 
 SAIDA = PASTA / "gerados" / (SLUG + ("-jev-teste" if JEV_TESTE else "-sem-jev" if SEM_JEV else ""))
 SAIDA.mkdir(parents=True, exist_ok=True)
-for fluxo, arq in ((E, "envio.json"), (A, "atendimento.json")):
+FLUXOS = [(E, "envio.json"), (A, "atendimento.json")]
+if LEMBRETES:
+    import lembretes
+    FLUXOS.append((lembretes.montar(Fluxo, ASSISTENTE + " · Lembretes de consulta" + ("" if SLUG == "clinica-demo" else " · " + SLUG),
+                                    ID_LEMBRETES, code, http, pg, se, escolha, cond, chamar_envio, GCAL_EVENTOS, REGRAS_AGENDA,
+                                    DENTISTA, TZ), "lembretes.json"))
+for fluxo, arq in FLUXOS:
     nomes = {n["name"] for n in fluxo.nodes}
     for a, v in fluxo.conns.items():
         assert a in nomes, a
