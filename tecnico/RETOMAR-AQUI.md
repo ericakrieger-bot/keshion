@@ -36,6 +36,14 @@ A Clara (assistente de WhatsApp da clínica demo da Dra. Suzana) **roda no n8n p
 | Testes | lista e registro de rodadas em `tecnico/testes-checklist.md`; scripts em `tecnico/teste-ab/`. Números com prefixo `554199900` nunca saem pelo WhatsApp. **Um teste por vez e só na conversa de testes da Erica** |
 | Backup | todo dia às 03h, criptografado, no Google Drive da conta da demo (30 dias). Resultado em `/opt/keshion/backups/STATUS-BACKUP.txt`. Restauração: `tecnico/servidor-n8n.md`, seção Backup |
 
+## 30/11, tarde: correções da revisão Codex prontas na branch (AINDA NÃO publicadas)
+
+- **O quê:** correções dos problemas 1, 2, 3, 4, 5, 6, 11, 13 e 14 do relatório `tecnico/codex/revisao-codex-2026-11-30.md` (evidências em `tecnico/codex/evidencias-2026-11-30/`), na branch `feat/pacote-antes-do-piloto` (pasta `keshion-wt-pacote`). Resumo e passo a passo: seção "Rodada 2" de `tecnico/n8n/PLANO-PUBLICACAO-pacote-antes-do-piloto.md`.
+- **Em uma linha cada:** "sim" só cancela se respondeu a pergunta de cancelar; resposta ao lembrete só conta quando é sobre ele e vale para evento + horário; lembrete só conta como enviado depois que sai; queixa de dor sempre vai para a dentista; copiloto grava o lembrete só na aprovação e não manda sugestão velha; número da agenda na mesma linha; perfis, juíza e base alinhados; apóstrofo no nome não quebra o fluxo.
+- **Testes locais:** lembretes 102/102, Pacote C 136/136, copiloto 77/77 (demo e teste), Pacote A 42/42, data e hora 32, Jev 44/44, cadastro 10/10 e 19/19. Banco sem tabela nem coluna nova.
+- **Precisa do OK da Erica:** (1) publicar a rodada 2 (Envio antes do Lembretes); (2) o texto novo "Só para eu entender: você consegue vir à sua consulta <dia, hora>?"; (3) o texto novo da base sobre lembretes ativos; (4) decidir os itens 7 a 10 do Codex (destinatário pelo marcador, `false` não desliga o fluxo, recesso no modo fora do horário, busca de 72 h no feriado): agora ou no próximo pacote.
+- **Depois de publicar:** teste único com `tecnico/teste-ab/PROMPT-TESTE-pacote-antes-do-piloto.md` (reescrito: casos do Codex e 22 perfis). Antes, renovar o Google (~02/12).
+
 ## 30/11, 08h03 a 08h38 do servidor: Pacote antes do piloto PUBLICADO (demo e clínica de teste)
 
 - **Publicado com OK da Erica**, a partir da branch `feat/pacote-antes-do-piloto` (pasta `Documents\Claude Code\keshion-wt-pacote`), sem reiniciar o n8n. SQL aplicado em `clinica_teste` e `clara` (tabelas `lembretes` e `copiloto_pendentes`, colunas `lembrete_evento` e `lembrete_em`, instruções e base novas; anteriores em `_instrucoes_anterior_20261130` e `_base_anterior_20261130`). Fluxos importados e publicados: `TesteEnvio000001`, `TesteAtendimento`, `TesteLembrete001` (novo), `ClaraEnvio000001`, `ClaraAtendimento`, `ClaraLembrete001` (novo).

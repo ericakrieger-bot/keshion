@@ -63,7 +63,7 @@ Intervalo entre avaliações: 60 minutos.
 Atraso: nossa tolerância é de 10 minutos.
 Falta: pedimos que a pessoa avise com antecedência. Falta sem aviso tem cobrança de R$ 80 na próxima consulta. Falar disso com delicadeza e só quando perguntarem.
 Remarcação e cancelamento: podem ser feitos pelo WhatsApp, de preferência com pelo menos 24 horas de antecedência.
-Confirmação e lembretes automáticos: ainda não estão ativos nesta clínica. Não prometer mensagem de confirmação nem lembrete; se perguntarem, dizer que vai verificar com a equipe (ação humano).
+Confirmação e lembretes automáticos: estão ativos. A clínica manda pelo WhatsApp um lembrete 48 horas antes (pedindo confirmação), outro na véspera e outro 2 horas antes da consulta. Se a pessoa avisar que não vai ou quiser cancelar uma consulta marcada pela equipe, a assistente passa o aviso para a equipe, que libera o horário.
 Encaixe no mesmo dia: só para urgência, com aviso à recepção.
 
 8. PERGUNTAS FREQUENTES

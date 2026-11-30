@@ -885,12 +885,14 @@ ia.lembrete_op = ''; ia.lembrete_evento = ''; ia.lembrete_inicio = '';
 const lemAberto = lembretePendente(f), lemReabrir = !lemAberto && lembreteReabrivel(f);
 const lemVelho = (lemAberto || lemReabrir) && !!f.avaliacao_evento && f.avaliacao_evento === f.lembrete_evento && !!f.avaliacao_inicio
   && new Date(f.avaliacao_inicio).getTime() !== new Date(f.lembrete.inicio).getTime();
-if (!copiloto && (lemAberto || lemReabrir) && !lemVelho && !(f.cancelar_evento && f.cancelar_evento === f.avaliacao_evento)) {
+// Codex 30/11 (problema 5, P01): no copiloto a resposta ao lembrete também é entendida; a gravação espera o dentista aprovar.
+if ((lemAberto || lemReabrir) && !lemVelho && !(f.cancelar_evento && f.cancelar_evento === f.avaliacao_evento)) {
   const pL0 = norm(pend).replace(/[!.,;]+/g, ' ').replace(/\s+/g, ' ').trim();
   // Tira as negações de cancelar antes de procurar "cancel", "desmarc" e "remarc".
   const pL = pL0.replace(/\b(nao|n) (quero|vou|preciso|precisa|pretendo|irei|vamos) (mais )?(cancelar|desmarcar|remarcar|faltar)\b|\bsem (cancelar|desmarcar|remarcar)\b/g, ' ')
     .replace(/\s+/g, ' ').trim();
-  const daAssistente = !!f.avaliacao_evento && f.avaliacao_evento === f.lembrete_evento;
+  // No copiloto a assistente não mexe na agenda: toda consulta segue como consulta da equipe.
+  const daAssistente = !copiloto && !!f.avaliacao_evento && f.avaliacao_evento === f.lembrete_evento;
   const qL = diaHora(f.lembrete.inicio);
   const ultimaL = ultimaFalaAssistente(f.conversa).trim();
   const textoL = String(f.lembrete.texto || '').trim();
@@ -945,6 +947,13 @@ if (!copiloto && (lemAberto || lemReabrir) && !lemVelho && !(f.cancelar_evento &
     ia.lembrete_op = 'confirmado';
     if (['agendar', 'remarcar', 'cancelar'].includes(ia.acao)) { ia.acao = 'responder'; ia.mensagem1 = F.lembrete_confirmado(qL); ia.mensagem2 = ''; ia.mensagem3 = ''; }
   }
+}
+// Copiloto: a resposta ao lembrete fica junto da sugestão e só é gravada quando o dentista aprova (ok ou texto corrigido) e a
+// mensagem sai. Agora não grava nada (o caminho "Respondeu ao lembrete?" fica vazio).
+ia.lembrete_copiloto = '';
+if (copiloto && ia.lembrete_op) {
+  ia.lembrete_copiloto = JSON.stringify({ op: ia.lembrete_op, evento: ia.lembrete_evento, inicio: ia.lembrete_inicio });
+  ia.lembrete_op = '';
 }
 // Pacote E (25/11): cancelar com a operação pendente guardada na ficha (cancelar_evento, cancelar_pedido_em, cancelar_tentativas).
 // Antes o fluxo só olhava o texto da última pergunta e entrava em loop (Bia, Sandra, Thiago e Júlia na rodada de 24/11).
@@ -1517,7 +1526,9 @@ const ms = [paciente.m1, paciente.m2, paciente.m3].map(x => String(x || '').trim
 return [{ json: {
   telefone: tel, nome: ia.nome_paciente || f.nome_paciente || f.nome || '', pedido: String(f.pendente || '').trim(),
   texto: ms.filter(Boolean).join(' '),   // igual ao que entrou na conversa depois de "[aguardando aprovação] "
-  envio: JSON.stringify({ m1: ms[0], m2: ms[1], m3: ms[2] }), avisos: JSON.stringify(envios.filter(e => e.phone !== tel)),
+  // Codex 30/11 (problema 5): "lem" = resposta ao lembrete que só é gravada se o dentista aprovar.
+  envio: JSON.stringify({ m1: ms[0], m2: ms[1], m3: ms[2], ...(ia.lembrete_copiloto ? { lem: JSON.parse(ia.lembrete_copiloto) } : {}) }),
+  avisos: JSON.stringify(envios.filter(e => e.phone !== tel)),
   aprovador: String(f.aprovador || '')
 } }];
 """, (6060, -400))
@@ -1546,7 +1557,8 @@ code(A, "Montar o pedido de aprovação", r"""
 const p = $('Preparar a sugestão (copiloto)').first().json;
 const g = $input.first().json;
 const avisos = JSON.parse(p.avisos || '[]');
-const ms = Object.values(JSON.parse(p.envio)).filter(Boolean);
+const env = JSON.parse(p.envio);
+const ms = [env.m1, env.m2, env.m3].filter(Boolean);
 const saida = avisos.map(e => ({ json: e }));
 if (ms.length && p.aprovador) {
   const cod = 'C' + g.codigo;
@@ -1599,37 +1611,57 @@ if (NAO.test(n)) return resp('descartada', { codigo: alvo.codigo, telefone: alvo
 // Começa com ok/sim/não e continua: pode ser instrução para a assistente, não texto para a paciente. Pergunta, não envia.
 if (/^(ok|okay|sim|nao|pode|isso|certo)\b/.test(n) && resto.split(/\s+/).length <= 12)
   return responder('Não entendi se é para enviar. Para a ' + cod + ', responda só *ok*, só *não*, ou o texto exato que vai para a paciente.', alvo.telefone);
-return resp('corrigida', { codigo: alvo.codigo, telefone: alvo.telefone, nome: alvo.nome, texto: alvo.texto, final: resto, envio: JSON.stringify({ m1: resto, m2: '', m3: '' }) });
+const lemC = (() => { try { return JSON.parse(alvo.envio || '{}').lem; } catch (e) { return undefined; } })();
+return resp('corrigida', { codigo: alvo.codigo, telefone: alvo.telefone, nome: alvo.nome, texto: alvo.texto, final: resto,
+  envio: JSON.stringify({ m1: resto, m2: '', m3: '', ...(lemC ? { lem: lemC } : {}) }) });
 """, (1580, -900))
 se(A, "Aplicar a decisão?", cond("={{ $json.acao }}", "notEquals", "responder"), (1820, -900))
 pg(A, "Aplicar a decisão do dentista", r"""
 -- Atômico: só a primeira resposta para o mesmo código vale. Na conversa, a sugestão marcada vira o texto que saiu.
 -- Obsoleta: depois da sugestão, a paciente já recebeu outra resposta (da assistente, com a clínica fechada, ou da equipe
 -- pelo celular). Aí não envia: enviar agora sairia fora de ordem.
+-- Codex 30/11 (problema 5, P02): também é velha se a paciente mandou mensagem nova depois da sugestão (já na conversa ou
+-- ainda na fila, em "pendente"): uma sugestão nova vem para aprovar.
+-- Codex 30/11 (problema 5, P01): a resposta ao lembrete ("lem" no envio) só é gravada quando a resposta sai de fato
+-- (ok ou texto corrigido, sem ser velha e sem a equipe ter assumido pelo celular).
 WITH alvo AS (
-  SELECT c.codigo, c.texto, p.conversa,
+  SELECT c.codigo, c.texto, p.conversa, coalesce(p.pendente, '') <> '' AS fila, coalesce(p.pausado_ate > now(), false) AS pausada,
          strpos(p.conversa, E'\n__ASSISTENTE__: [aguardando aprovação] ' || c.texto) AS pos,
          length(E'\n__ASSISTENTE__: [aguardando aprovação] ' || c.texto) AS tam
   FROM copiloto_pendentes c LEFT JOIN pacientes p ON p.telefone = c.telefone
   WHERE c.codigo = $1::bigint AND c.status = 'pendente'
 ),
 estado AS (
-  SELECT codigo, (coalesce(pos, 0) = 0 OR substr(conversa, pos + tam) ~ E'\n(__ASSISTENTE__|Doutora)') AS obsoleta FROM alvo
+  SELECT codigo, pausada, (coalesce(pos, 0) > 0 AND (fila OR substr(conversa, pos + tam) ~ E'\nPaciente:')) AS nova_msg,
+         (coalesce(pos, 0) = 0 OR fila OR substr(conversa, pos + tam) ~ E'\n(__ASSISTENTE__|Doutora|Paciente:)') AS obsoleta FROM alvo
 ),
 d AS (
   UPDATE copiloto_pendentes c SET status = CASE WHEN e.obsoleta AND $2::text <> 'descartada' THEN 'substituida' ELSE $2::text END,
     resolvido = now(), resposta = $3::text
   FROM estado e WHERE c.codigo = e.codigo AND c.status = 'pendente'
-  RETURNING c.telefone, c.texto, e.obsoleta
+  RETURNING c.telefone, c.texto, c.pedido, e.obsoleta, e.nova_msg,
+    CASE WHEN $2::text IN ('aprovada', 'corrigida') AND NOT e.obsoleta AND NOT e.pausada AND c.envio LIKE '{%'
+         THEN c.envio::jsonb -> 'lem' END AS lem
+),
+lem AS (
+  UPDATE lembretes l SET status = d.lem->>'op', resposta = left(coalesce(d.pedido, ''), 500), respondido_em = now()
+  FROM d WHERE d.lem IS NOT NULL AND d.lem->>'op' IN ('confirmado', 'nao_vai', 'remarcar')
+    AND l.telefone = d.telefone AND l.evento = d.lem->>'evento' AND l.inicio = (d.lem->>'inicio')::timestamptz
+    AND l.tipo IN ('48h', 'vespera') AND l.status IN ('enviado', 'nao_vai', 'remarcar')
+  RETURNING 1
 ),
 p AS (
   UPDATE pacientes SET conversa = replace(conversa, E'\n__ASSISTENTE__: [aguardando aprovação] ' || d.texto,
       E'\n__ASSISTENTE__: ' || CASE WHEN $2::text = 'descartada' OR d.obsoleta THEN '[não enviada] ' || d.texto ELSE $3::text END),
+    -- Confirmou (e a resposta saiu): a ficha deixa de esperar a resposta do lembrete. "Não vai" e "remarcar" mantêm 24 h.
+    lembrete_evento = CASE WHEN d.lem->>'op' = 'confirmado' AND pacientes.lembrete_evento = d.lem->>'evento' THEN NULL ELSE pacientes.lembrete_evento END,
+    lembrete_em = CASE WHEN d.lem->>'op' = 'confirmado' AND pacientes.lembrete_evento = d.lem->>'evento' THEN NULL ELSE pacientes.lembrete_em END,
     atualizado = now()
   FROM d WHERE pacientes.telefone = d.telefone
   RETURNING pacientes.pausado_ate
 )
 SELECT (SELECT count(*) FROM d) AS aplicada, coalesce((SELECT obsoleta FROM d LIMIT 1), false) AS obsoleta,
+       coalesce((SELECT nova_msg FROM d LIMIT 1), false) AS nova_msg, (SELECT count(*) FROM lem) AS lembretes,
        coalesce((SELECT pausado_ate > now() FROM p LIMIT 1), false) AS pausada;
 """, "[ $json.codigo, $json.acao, $json.final ]", (2060, -1000))
 code(A, "Montar o envio aprovado", r"""
@@ -1640,6 +1672,7 @@ const cod = 'C' + d.codigo;
 const aoDentista = m1 => ({ json: { phone: d.aprovador, ref: d.telefone, sem_digitar: true, m1 } });
 if (!Number(a.aplicada)) return [aoDentista('A ' + cod + ' já não está esperando (já foi resolvida ou trocada por uma mais nova). Nada foi enviado.')];
 if (d.acao === 'descartada') return [aoDentista('Ok, não enviei a ' + cod + '. Responda ' + quem + ' pelo WhatsApp da clínica.')];
+if (a.obsoleta && a.nova_msg) return [aoDentista('Depois dessa sugestão, ' + quem + ' mandou mensagem nova, então não enviei a ' + cod + '. Vem uma sugestão nova para aprovar.')];
 if (a.obsoleta) return [aoDentista('Depois dessa sugestão, ' + quem + ' já recebeu outra resposta, então não enviei a ' + cod + ' (sairia fora de ordem).')];
 if (a.pausada) return [aoDentista('A equipe já respondeu ' + quem + ' pelo celular da clínica, então não enviei a ' + cod + '.')];
 const e = JSON.parse(d.envio || '{}');

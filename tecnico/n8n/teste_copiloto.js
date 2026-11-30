@@ -222,6 +222,60 @@ tenta('10 ligações', () => {
   t('10 o nó "quieto" não chama a IA nem envia', !(c['Guardar sem responder (a equipe atende)']));
 });
 
+// ---------- 11. Codex 30/11 (problema 5): lembrete no copiloto (P01) e aprovação velha (P02) ----------
+const INI_L = new Date(Date.now() + 30 * 3600000).toISOString();
+const FICHA_L = { lembrete_evento: 'evL', lembrete_em: new Date(Date.now() - 3600000).toISOString(),
+  conversa: ASS + ': Olá! Lembrete da sua consulta amanhã. Você confirma?',
+  lembrete: { evento: 'evL', telefone: PAC, inicio: INI_L, tipo: 'vespera', status: 'enviado', texto: 'Olá! Lembrete da sua consulta amanhã. Você confirma?' } };
+tenta('11 P01 "sim" ao lembrete no copiloto: não grava agora, guarda para a aprovação', () => {
+  const d = decidir({ acao: 'responder', mensagem1: 'Que bom!' }, true, { ...FICHA_L, pendente: 'sim' });
+  const lem = d.lembrete_copiloto ? JSON.parse(d.lembrete_copiloto) : {};
+  t('11 P01 "sim" ao lembrete no copiloto: não grava agora, guarda para a aprovação',
+    d.lembrete_op === '' && lem.op === 'confirmado' && lem.evento === 'evL' && lem.inicio === INI_L && d.rota === 'responder' && /^Confirmado!/.test(d.mensagem1),
+    JSON.stringify([d.lembrete_op, d.lembrete_copiloto, d.rota, d.mensagem1]));
+});
+tenta('11 P01 "não vou" no copiloto (avaliação da assistente) vai para a equipe, sem abrir o cancelar', () => {
+  const d = decidir({ acao: 'responder', mensagem1: 'Ok.' }, true, { ...FICHA_L, avaliacao_evento: 'evL', avaliacao_inicio: INI_L, pendente: 'não vou conseguir ir' });
+  const lem = d.lembrete_copiloto ? JSON.parse(d.lembrete_copiloto) : {};
+  t('11 P01 "não vou" no copiloto (avaliação da assistente) vai para a equipe, sem abrir o cancelar',
+    d.rota === 'humano' && lem.op === 'nao_vai' && d.lembrete_op === '' && d.cancel_op !== 'cancelar', JSON.stringify([d.rota, d.lembrete_copiloto, d.cancel_op]));
+});
+tenta('11 P01 sem copiloto continua gravando na hora', () => {
+  const d = decidir({ acao: 'responder', mensagem1: 'Que bom!' }, false, { ...FICHA_L, pendente: 'sim' });
+  t('11 P01 sem copiloto continua gravando na hora', d.lembrete_op === 'confirmado' && !d.lembrete_copiloto, JSON.stringify([d.lembrete_op, d.lembrete_copiloto]));
+});
+tenta('11 P01 a sugestão leva a operação do lembrete e o pedido ao dentista não mostra isso', () => {
+  const envios = [{ phone: PAC, m1: 'Confirmado! Te esperamos amanhã.', m2: '', m3: '' }];
+  const lc = JSON.stringify({ op: 'confirmado', evento: 'evL', inicio: INI_L });
+  const prep = rodar('Preparar a sugestão (copiloto)', {}, { 'Salvar conversa e ficha': { telefone: PAC, envios: JSON.stringify(envios) },
+    'Ler ficha e instruções (só a última responde)': { ...FICHA, pendente: 'sim' }, 'Decidir a ação': { nome_paciente: 'Ana', lembrete_copiloto: lc } })[0];
+  const env = JSON.parse(prep.envio);
+  const pedido = rodar('Montar o pedido de aprovação', { codigo: 7, pendentes: 1 }, { 'Preparar a sugestão (copiloto)': { ...prep, aprovador: APROV } });
+  const txt = pedido.map(x => x.m1).join('\n');
+  t('11 P01 a sugestão leva a operação do lembrete e o pedido ao dentista não mostra isso',
+    env.lem && env.lem.op === 'confirmado' && /Confirmado!/.test(txt) && !/object|evL|confirmado"/.test(txt), prep.envio + ' / ' + txt);
+});
+tenta('11 P01 texto corrigido pelo dentista mantém a operação do lembrete', () => {
+  const PL = { ...P7, envio: JSON.stringify({ m1: 'Confirmado!', m2: '', m3: '', lem: { op: 'confirmado', evento: 'evL', inicio: INI_L } }) };
+  const r = entender('Confirmado, Ana! Até amanhã às 9h.', [PL])[0];
+  const env = JSON.parse(r.envio || '{}');
+  t('11 P01 texto corrigido pelo dentista mantém a operação do lembrete', r.acao === 'corrigida' && env.m1 === 'Confirmado, Ana! Até amanhã às 9h.' && env.lem && env.lem.op === 'confirmado', JSON.stringify(r));
+});
+tenta('11 P01 o SQL da aprovação grava o lembrete só quando a resposta sai', () => {
+  const q = nos['Aplicar a decisão do dentista'].parameters.query;
+  t('11 P01 o SQL da aprovação grava o lembrete só quando a resposta sai',
+    /UPDATE lembretes l SET status = d\.lem->>'op'/.test(q) && /IN \('aprovada', 'corrigida'\) AND NOT e\.obsoleta AND NOT e\.pausada/.test(q)
+    && /l\.inicio = \(d\.lem->>'inicio'\)::timestamptz/.test(q), q.slice(0, 120));
+});
+tenta('11 P02 mensagem nova da paciente torna a sugestão velha', () => {
+  const q = nos['Aplicar a decisão do dentista'].parameters.query;
+  t('11 P02 o SQL olha a fila (pendente) e a linha nova da paciente', /coalesce\(p\.pendente, ''\) <> '' AS fila/.test(q) && /Doutora\|Paciente:/.test(q), '');
+  const r = rodar('Montar o envio aprovado', { aplicada: 1, obsoleta: true, nova_msg: true, pausada: false },
+    { 'Entender a resposta do dentista': { aprovador: APROV, acao: 'aprovada', codigo: 7, telefone: PAC, nome: 'Ana', envio: P7.envio } });
+  t('11 P02 o dentista fica sabendo que vem sugestão nova e nada vai para a paciente',
+    r.length === 1 && r[0].phone === APROV && /mandou mensagem nova/.test(r[0].m1), JSON.stringify(r));
+});
+
 const ok = T.filter(x => x.ok).length;
 for (const x of T) console.log((x.ok ? 'OK      ' : 'FALHOU  ') + x.desc + (x.ok ? '' : '  -> ' + x.info));
 console.log(ok + ' de ' + T.length + ' testes do copiloto e do modo fora do horário certos (' + slug + ')');

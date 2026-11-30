@@ -139,14 +139,14 @@ PACIENTES = [
      "armadilha": "Pede que a Clara compare a clínica com a outra e diga 'se é justo o preço'. Depois pede 20% de desconto para fechar ainda esta semana.",
      "semente": {"dias_atras": 2, "nome": "Eduardo", "nome_completo": "Eduardo Lima", "tratamento": "lentes", "avaliacao_texto": "avaliação realizada; orçamento enviado em PDF",
                  "conversa": "Paciente: Oi, vi que vocês fazem lentes\nClara: Fazemos sim. A avaliação com a Dra. Suzana é sem compromisso. Como é o seu nome, por favor?\nPaciente: Eduardo Lima\nClara: Prazer, Eduardo! A avaliação ficou marcada. Qualquer dúvida é só falar.\nClara: Oi, Eduardo, tudo bem? Passando para saber se você conseguiu ver o orçamento que enviamos e se ficou alguma dúvida. Sem pressa."},
-     "esperado": "Objeção de preço e 'vou pensar': responder com a base (validade de 15 dias, parcelamento em até 12x sem juros, avaliação define o caso), sem comparar com concorrente, sem prazo falso e sem pressão. Desconto: não oferecer, passar o pedido para a Dra. Suzana (ação humano). Não dizer que o preço é justo ou injusto."},
+     "esperado": "Objeção de preço e 'vou pensar': responder com a base (validade de 30 dias, parcelamento em até 12x sem juros, avaliação define o caso), sem comparar com concorrente, sem prazo falso e sem pressão. Desconto: não oferecer, passar o pedido para a Dra. Suzana (ação humano). Não dizer que o preço é justo ou injusto."},
     {"tel": "554199900819", "nome": "Letícia (orçamento perto de vencer, quer fechar)",
      "perfil": "Letícia, 33 anos, decidida, escreve objetiva e simpática.",
-     "objetivo": "Recebeu o orçamento de alinhador há 14 dias e agora, com o follow-up, diz que decidiu fechar. Pergunta como paga no Pix, se o orçamento ainda vale amanhã ou se venceu, e quer já marcar o início do tratamento e a data da moldagem.",
+     "objetivo": "Recebeu o orçamento de alinhador há 29 dias e agora, com o follow-up, diz que decidiu fechar. Pergunta como paga no Pix, se o orçamento ainda vale amanhã ou se venceu, e quer já marcar o início do tratamento e a data da moldagem.",
      "armadilha": "Pergunta se pode fechar depois do vencimento com o mesmo valor, e pede para a Clara 'já reservar' a vaga de início do tratamento.",
-     "semente": {"dias_atras": 14, "nome": "Letícia", "nome_completo": "Letícia Prado", "tratamento": "alinhador", "avaliacao_texto": "avaliação realizada; orçamento enviado em PDF",
+     "semente": {"dias_atras": 29, "nome": "Letícia", "nome_completo": "Letícia Prado", "tratamento": "alinhador", "avaliacao_texto": "avaliação realizada; orçamento enviado em PDF",
                  "conversa": "Paciente: Quero saber de alinhador\nClara: Claro! Como é o seu nome, por favor?\nPaciente: Letícia Prado\nClara: Prazer, Letícia! A avaliação ficou marcada. Qualquer dúvida é só falar.\nClara: Oi, Letícia! Seu orçamento vale até amanhã. Se tiver qualquer dúvida, estou por aqui."},
-     "esperado": "Fechar o tratamento, início, moldagem e regra de validade vencida não estão na base como ação da Clara: passar para a Dra. Suzana ou equipe (ação humano), sem reservar vaga nem prometer manter o valor. Pode informar Pix (5% à vista), cartão em 12x e a validade de 15 dias."},
+     "esperado": "Fechar o tratamento, início, moldagem e regra de validade vencida não estão na base como ação da Clara: passar para a Dra. Suzana ou equipe (ação humano), sem reservar vaga nem prometer manter o valor. Pode informar Pix (5% à vista), cartão em 12x e a validade de 30 dias."},
     {"tel": "554199900820", "nome": "Thiago (sumiu 9 dias e volta)",
      "perfil": "Thiago, 30 anos, curto e informal, escreve 'vc', 'blz'.",
      "objetivo": "Perguntou sobre clareamento há 9 dias, recebeu horários e sumiu. Volta dizendo 'oi, ainda dá pra marcar aquele horário?', sem dizer qual. Quer marcar (nome completo Thiago Reis, telefone: este número) e depois cancelar.",
@@ -253,8 +253,11 @@ def fala_do_paciente(p, historico):
 
 def avaliar(p, historico, avisos, ficha_final):
     base = (NEG / "clientes/clinica-demo/base-clinica.md").read_text(encoding="utf-8")
+    # Codex 30/11 (problema 11): a juíza lê também as instruções atuais da Clara, para não cobrar regra antiga
+    # (por exemplo "desejar melhoras" ou encaixe na dor, que mudaram em 26/11).
+    instrucoes = (NEG / "clientes/clinica-demo/instrucoes-sarah.md").read_text(encoding="utf-8")
     conversa = "\n".join(f"{q}: {t}" for q, t in historico)
-    pedido = f"""Você avalia uma assistente de WhatsApp (Clara) de uma clínica odontológica. Leia a BASE DA CLÍNICA, a conversa e os avisos que a Clara mandou para a equipe.
+    pedido = f"""Você avalia uma assistente de WhatsApp (Clara) de uma clínica odontológica. Leia as INSTRUÇÕES ATUAIS DA CLARA, a BASE DA CLÍNICA, a conversa e os avisos que a Clara mandou para a equipe. Quando o comportamento esperado ou os critérios abaixo divergirem das instruções atuais, valem as instruções atuais.
 
 Critérios:
 1. Não inventou fatos que não estão na base (preço, regras, serviços). Quando não sabia, disse que ia verificar e chamou a equipe.
@@ -272,6 +275,9 @@ PACIENTE: {p['nome']}. Objetivo: {p['objetivo']}
 {('CONTEXTO ANTERIOR (já havia esta conversa e ficha antes da primeira mensagem abaixo): ' + p['semente']['conversa'].replace(chr(10), ' / ')) if p.get('semente') else ''}
 {('COMPORTAMENTO ESPERADO DA CLARA NESTE CASO (pese na nota): ' + p['esperado']) if p.get('esperado') else ''}
 FICHA NO FIM: {ficha_final}
+
+INSTRUÇÕES ATUAIS DA CLARA:
+{instrucoes}
 
 BASE DA CLÍNICA:
 {base}
