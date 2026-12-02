@@ -27,7 +27,7 @@ Do PC, dentro de `tecnico/n8n` (na branch do pacote), levar os dois arquivos par
 K=~/.ssh/keshion_vps; S=root@169.58.41.107
 ssh -i "$K" $S 'mkdir -p /opt/keshion/scripts && chmod 700 /opt/keshion/scripts'
 scp -i "$K" usuario_limitado.sh usuario_limitado.sql $S:/opt/keshion/scripts/
-ssh -i "$K" $S "sed -i 's/\$//' /opt/keshion/scripts/usuario_limitado.sh /opt/keshion/scripts/usuario_limitado.sql"   # tira fim de linha do Windows, se houver
+ssh -i "$K" $S "sed -i 's/\r$//' /opt/keshion/scripts/usuario_limitado.sh /opt/keshion/scripts/usuario_limitado.sql"   # tira fim de linha do Windows, se houver
 ```
 
 **1. Clínica de teste** (no servidor, em `/opt/keshion/scripts`):
