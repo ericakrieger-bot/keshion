@@ -78,6 +78,8 @@ unset PGPASSWORD
 
 ## 4. Credenciais no n8n (E e C)
 
+Clínica que já roda com o usuário dono (caso da demo e da clínica de teste até 02/12/2026): passar para o `<banco>_app` com `USUARIO-LIMITADO.md` (`usuario_limitado.sh`), com cópia da credencial e caminho de volta.
+
 - **Postgres (C):** pelo servidor, com o usuário **`<banco>_app`**, nunca o dono. O id é escolhido por nós (16 caracteres; mesmo formato da `clinicateste0001`). A senha sai do `.env` direto para um arquivo com permissão 600, entra no contêiner por entrada padrão (sem aparecer em comando) e os dois arquivos são apagados no fim:
 
   ```bash

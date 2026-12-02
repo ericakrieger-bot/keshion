@@ -6,6 +6,7 @@ O que entra no ar com o próximo pacote (demo e clínica de teste), além do que
 - **Lembretes:** sem o lembrete de 48 h (a véspera pede confirmação, o de 2 h é só aviso); agenda lida 5 dias à frente, com todas as páginas; número com "+código do país" aceito; dois números diferentes na descrição: sem lembrete; "não quero mais lembretes" para os lembretes daquele número; em modo teste o ✔ só vai para evento de número de teste.
 - **Mensagem nova no meio:** se a paciente manda outra mensagem enquanto a Clara prepara a resposta, a resposta antiga é descartada e a Clara responde tudo junto.
 - **Empresa ou fornecedor** (caso Numio): mensagem que não é de paciente vai para a equipe com "Vou passar para a equipe, que retorna em breve.", sem negar relação e sem conselho.
+- **Usuário limitado do banco** (item I1): o n8n passa a entrar no banco com `clinica_teste_app` e `clara_app`, que só leem e gravam linhas. Todo o teste roda com essa chave nova.
 - **Recesso** (22/12 a 06/01) conta como clínica fechada no modo "só fora do horário" (só teste local: não dá para simular a data ao vivo).
 
 ## Antes de colar (Erica, uns 15 min)
@@ -37,6 +38,7 @@ Projeto Keshion. Quero rodar o teste único do próximo pacote (02/12), na Clara
 - Confira o saldo da Anthropic (abaixo de US$ 7, pare e avise) e que a chave do `.env` é a de testes, sem mostrar o valor.
 - Confirme que nenhum outro teste está rodando: nenhuma ficha `554199900%` mexida nos últimos 10 minutos no banco `clara`.
 - Confira que o próximo pacote está no ar: a `_base` da demo na `config` diz "um lembrete na véspera da consulta (pedindo confirmação) e outro 2 horas antes" (sem 48 h); a `_instrucoes` tem "Vou passar para a equipe, que retorna em breve."; o nó "Ler a agenda (5 dias)" existe no `ClaraLembrete001`; a consulta do nó "Salvar conversa e ficha" do `ClaraAtendimento` tem `ultimo_id = $4::text`; os fluxos `ClaraLembrete001` e `TesteLembrete001` estão ativos. Se faltar algo, pare e avise.
+- **Usuário limitado (I1):** no servidor, em `/opt/keshion/scripts`, rode `bash usuario_limitado.sh conferir clinica_teste clinicateste0001` e `bash usuario_limitado.sh conferir clara clarapg0000001`. Esperado nos dois: "usuário ..._app", "senha igual à do .env: true" e "TUDO CERTO". Se não, pare e avise (não mostre senha nenhuma).
 - Diga o horário de Curitiba e se a clínica está aberta ou fechada.
 
 **Parte 1: dor e "dói?"** (função `enviar` do `teste_n8n.py`, um número novo por caso):
@@ -80,6 +82,8 @@ Em cada caso, traga a conversa, a ação, o aviso (se houve) e se o evento conti
 
 **Parte 6: marco dos 22 perfis** (por último, com o PC sem suspender): `python tecnico/teste-ab/paciente_simulado.py`. Traga a média e compare com 6,64 de 24/11. **Meta: média 7 ou mais** (o número real da clínica só conecta com 7 ou mais). Liste os perfis abaixo de 7 com o trecho e o motivo, e diga se algum caiu por dor, "dói?", cancelar ou lembrete. Eduardo e Letícia agora esperam validade de 30 dias (a base diz 30).
 
+Em qualquer parte, erro de banco no n8n ("permission denied", "password authentication failed", execução com erro num nó Postgres) é falha do usuário limitado: registre o nó e a mensagem e me avise antes de seguir.
+
 Se aparecer "ERRO DE LEITURA" ou a rodada sair INVÁLIDA, não conte as notas, me diga e repita só o que faltou. **Não rode** `teste_isolamento.py` nesta rodada.
 
-**Relatório:** resultado de cada parte e de cada caso (empresa, duas mensagens seguidas, recusa de lembretes, número com +55, dois números, sem 48 h, C01, D01 a D03, L01 a L03, L05, L07, L09, problema 6), falhas com a linha exata, média dos 8 antigos e dos 22 perfis. Registre a rodada em `tecnico/testes-checklist.md` ("Registro de rodadas") e atualize `tecnico/RETOMAR-AQUI.md`. Commit só dos seus arquivos; push só com OK da Erica.
+**Relatório:** resultado de cada parte e de cada caso (usuário limitado, empresa, duas mensagens seguidas, recusa de lembretes, número com +55, dois números, sem 48 h, C01, D01 a D03, L01 a L03, L05, L07, L09, problema 6), falhas com a linha exata, média dos 8 antigos e dos 22 perfis. Registre a rodada em `tecnico/testes-checklist.md` ("Registro de rodadas") e atualize `tecnico/RETOMAR-AQUI.md`. Commit só dos seus arquivos; push só com OK da Erica.

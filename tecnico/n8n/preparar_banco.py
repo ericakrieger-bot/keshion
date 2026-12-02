@@ -86,6 +86,9 @@ sql.append("DO $permissoes$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolnam
            "  GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO " + APP + ";\n"
            "  REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON config FROM " + APP + ";\n"
            "  GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO " + APP + ";\n"
+           # 02/12 (item I1): tabela nova criada depois pelo dono já nasce com as mesmas permissões para o _app.
+           "  ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO " + APP + ";\n"
+           "  ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO " + APP + ";\n"
            "END IF; END $permissoes$;")
 sql.append("COMMIT;")
 saida = PASTA / "gerados" / SLUG
