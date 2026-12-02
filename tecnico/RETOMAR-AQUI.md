@@ -40,7 +40,8 @@ A Clara (assistente de WhatsApp da clínica demo da Dra. Suzana) **roda no n8n p
 
 - **Na branch `feat/pacote-antes-do-piloto` (pasta `keshion-wt-pacote`):** itens A a E, G, H e J do `tecnico/n8n/PLANO-PROXIMO-PACOTE.md`. Destaques: sem lembrete de 48 h; recusa de lembretes; número de fora com +código do país; agenda de 5 dias; recesso conta como fechado; resposta descartada quando chega mensagem nova no meio (responde tudo junto); mensagem de empresa vai para a equipe com frase neutra (caso Numio).
 - **Testes locais verdes nas duas clínicas:** lembretes 131, Pacote C 136, copiloto 77, Pacote A 42, data e hora 61 + 32, próximo pacote 20, Jev 44.
-- **Falta:** item F (SQL num banco descartável no servidor, com OK direto da Erica, registro no repositório e conferência de que foi apagado); OK para publicar; teste único (`tecnico/teste-ab/PROMPT-TESTE-pacote-antes-do-piloto.md`); revisão Codex. Item I parado (sem resposta da Erica).
+- **Item F feito em 02/12:** SQL testado num banco descartável do servidor (12 de 12, `tecnico/n8n/teste-sql-banco-descartavel.md`); banco apagado e conferido.
+- **Falta:** push da branch (com OK); OK para publicar; teste único (`tecnico/teste-ab/PROMPT-TESTE-pacote-antes-do-piloto.md`); revisão Codex. Item I parado (sem resposta da Erica).
 
 ## 30/11, noite: próximo pacote em construção (NADA publicado)
 
