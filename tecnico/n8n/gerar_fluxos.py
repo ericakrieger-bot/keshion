@@ -30,7 +30,11 @@ for _k in ("anthropic", "openai", "whapi", "google", "pg"):
 ID_ENVIO = CLI["fluxos"]["id_envio"]
 ID_ATEND = CLI["fluxos"]["id_atendimento"]
 # Lembretes de consulta (30/11, parte 5 do Pacote antes do piloto): fluxo próprio, só quando ligado no clinica.json.
-LEMBRETES = bool((CLI.get("lembretes") or {}).get("ligado"))
+# Codex 30/11 (item 8): só booleano de verdade (a palavra "false" entre aspas seria lida como ligado).
+_lig = (CLI.get("lembretes") or {}).get("ligado", False)
+if not isinstance(_lig, bool):
+    sys.exit("lembretes.ligado precisa ser true ou false (sem aspas) em clientes/" + SLUG + "/clinica.json")
+LEMBRETES = _lig
 ID_LEMBRETES = CLI["fluxos"].get("id_lembretes") or ""
 SEMENTE_WEBHOOK = CLI["fluxos"].get("semente_webhook") or (SLUG + "-webhook")
 # O caminho do webhook funciona como senha: fica só em segredos.local.json (fora do Git), uma entrada por clínica.
@@ -404,6 +408,10 @@ const FRASES = {
     // 30/11 (lembretes, textos aprovados pela Erica): respostas fixas ao lembrete de consulta.
     lembrete_confirmado: t => 'Confirmado! Te esperamos ' + t + '.',
     lembrete_nao_vai: 'Tudo bem, vou avisar a nossa equipe para liberar o horário. Quer que a gente remarque?',
+    // 02/12 (Codex item 7, texto aprovado pela Erica): a paciente não quer mais lembretes.
+    lembrete_parar: 'Tudo bem, não mando mais lembretes. Se precisar, é só chamar aqui.',
+    // 02/12 (caso Numio, texto aprovado pela Erica): mensagem de empresa, fornecedor ou cobrança que não é de paciente.
+    empresa: 'Vou passar para a equipe, que retorna em breve.',
     lembrete_remarcar: 'Claro! Qual dia e período (manhã ou tarde) ficam melhores para você? Vou passar para a nossa equipe confirmar.',
     // Codex 30/11 (problema 2): resposta ao lembrete que pode ser de outro assunto. Na dúvida, pergunta (texto a aprovar pela Erica).
     lembrete_duvida: t => 'Só para eu entender: você consegue vir à sua consulta ' + t + '?' }
@@ -547,11 +555,14 @@ const keshion = String(f.numeros_keshion || '').split(',').map(s => s.trim());
 // Modo por horário (22/11): a clínica está aberta agora? (horario_atendimento do clinica.json; feriado = fechada)
 const HORARIO = __HORARIO__;
 const FERIADOS = (__REGRAS__).feriados || [];
+// Codex 30/11 (item 9, H01): recesso (agenda.regras.bloqueios, "MM-DD" a "MM-DD", pode virar o ano) também conta como fechada.
+const BLOQUEIOS = (__REGRAS__).bloqueios || [];
 function clinicaAberta(d) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: '__FUSO__', year: 'numeric', month: '2-digit', day: '2-digit',
     weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
   const md = p.month + '-' + p.day;
   if (FERIADOS.includes(md) || FERIADOS.includes(p.year + '-' + md)) return false;
+  if (BLOQUEIOS.some(b => b.de <= b.ate ? (md >= b.de && md <= b.ate) : (md >= b.de || md <= b.ate))) return false;
   const dow = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[p.weekday];
   const hm = p.hour + ':' + p.minute;
   return (HORARIO[String(dow)] || []).some(t => hm >= t[0] && hm < t[1]);
@@ -882,7 +893,15 @@ ia.lembrete_op = ''; ia.lembrete_evento = ''; ia.lembrete_inicio = '';
 // - Avaliação da assistente que mudou de horário depois do lembrete (ficha diferente do lembrete): o lembrete é velho e não conta.
 // - Avaliação da assistente: "não vou" abre o cancelar de hoje, mas o lembrete só fecha quando o cancelamento acontece
 //   (se a paciente decidir manter, os lembretes continuam).
-const lemAberto = lembretePendente(f), lemReabrir = !lemAberto && lembreteReabrivel(f);
+// 02/12 (Codex item 7): "não quero mais lembretes" vale a qualquer hora (com ou sem lembrete esperando resposta): resposta fixa
+// e a recusa fica gravada por telefone (linha "parar" na tabela lembretes); a rodada dos lembretes pula esse número.
+// No copiloto também grava na hora (é um pedido da paciente; a resposta continua esperando o dentista aprovar).
+const pParar = norm(pend).replace(/[!.,;?]+/g, ' ').replace(/\s+/g, ' ').trim();
+const pararL = /\b(nao|n) (quero|preciso|desejo|gostaria de) (mais )?(receber |de )?(mais )?(os |esses |estes |seus |nenhum )?lembretes?\b/.test(pParar)
+  || /\b(nao|n) (precisa|precisam) (mais )?(me )?(mandar |enviar )?(mais )?(o |os |esses )?lembretes?\b/.test(pParar)
+  || /\b(pare|para|parar|parem|pode parar|cancela|cancele|cancelar|desativa|desative|desativar|tira|tire|tirar) (de )?(me )?(mandar |enviar |com )?(os |esses |estes |seus |o )?lembretes?\b/.test(pParar)
+  || /\bsem (mais )?lembretes?\b/.test(pParar);
+const lemAberto = !pararL && lembretePendente(f), lemReabrir = !pararL && !lemAberto && lembreteReabrivel(f);
 const lemVelho = (lemAberto || lemReabrir) && !!f.avaliacao_evento && f.avaliacao_evento === f.lembrete_evento && !!f.avaliacao_inicio
   && new Date(f.avaliacao_inicio).getTime() !== new Date(f.lembrete.inicio).getTime();
 // Codex 30/11 (problema 5, P01): no copiloto a resposta ao lembrete também é entendida; a gravação espera o dentista aprovar.
@@ -954,6 +973,10 @@ ia.lembrete_copiloto = '';
 if (copiloto && ia.lembrete_op) {
   ia.lembrete_copiloto = JSON.stringify({ op: ia.lembrete_op, evento: ia.lembrete_evento, inicio: ia.lembrete_inicio });
   ia.lembrete_op = '';
+}
+if (pararL) {
+  ia.lembrete_op = 'parar'; ia.lembrete_evento = 'parar'; ia.lembrete_inicio = '';
+  ia.acao = 'responder'; ia.mensagem1 = F.lembrete_parar; ia.mensagem2 = ''; ia.mensagem3 = '';
 }
 // Pacote E (25/11): cancelar com a operação pendente guardada na ficha (cancelar_evento, cancelar_pedido_em, cancelar_tentativas).
 // Antes o fluxo só olhava o texto da última pergunta e entrava em loop (Bia, Sandra, Thiago e Júlia na rodada de 24/11).
@@ -1090,6 +1113,23 @@ if (ehUrgente(pend)) {
   if (ia.acao !== 'humano' || prometeErrado || !txtDor.trim()) { ia.mensagem1 = F.urgencia; ia.mensagem2 = ''; ia.mensagem3 = ''; }
   if (!/^Paciente relatou dor/.test(ia.motivo || '')) ia.motivo = 'Paciente relatou dor' + (ia.motivo ? ' (' + ia.motivo + ')' : '');
   ia.acao = 'humano';
+} else {
+  // 02/12 (caso Numio, pedido da Erica): mensagem de empresa, fornecedor, operadora ou cobrança que não é de paciente vai para
+  // a equipe, com a frase neutra e curta. A assistente não nega relação com a empresa nem dá conselho ("procure o canal oficial").
+  // Vale quando a IA já marcou o motivo "Empresa"/"Fornecedor", ou quando a mensagem tem sinal de empresa e a IA passou para a
+  // equipe, recusou ou mandou procurar outro canal. Sinal muito forte (fornecedor, representante, renovação do número da
+  // clínica) basta sozinho. Paciente pedindo nota fiscal ou recibo não entra aqui.
+  const pE = norm(pend);
+  const pacienteDoc = /nota fiscal|\bnf\b|recibo|reembolso|declarac/.test(pE);
+  const empresaForte = /\bfornecedor|\brepresentante (comercial|da|do)\b|\bproposta comercial|\bparceria comercial|renova\w*[^.!?]{0,40}\b(numero|linha|telefone)\b|\b(numero|linha|telefone)\b[^.!?]{0,40}\bda clinica\b[^.!?]{0,40}\b(vence|vencimento|renova|expira|suspen|cancel|bloque)/.test(pE);
+  const empresaTxt = empresaForte || /\bcnpj\b|\bfatura\b|\bboleto\b[^.!?]{0,30}\b(venc|pendente|atras)|\b(contrato|assinatura|plano|servico|dominio)\b[^.!?]{0,40}\b(vence|vencimento|renova|expira|suspen)|\batendimento ao cliente\b|\boperadora\b|\bsomos (a|da|do) |\baqui e (a|da|do) (empresa|equipe comercial|time)/.test(pE);
+  const txtE = norm([ia.mensagem1, ia.mensagem2, ia.mensagem3].join(' '));
+  const recusaOuDesvia = /canal oficial|canais oficiais|nao (temos|tenho|possuimos|ha) (nenhuma |nenhum )?(relacao|vinculo|contrato|parceria)|desconhec|nao reconhec|golpe|fraude|procure (diretamente|a empresa|o suporte|a operadora)|entre em contato (diretamente )?com (a empresa|o suporte|a operadora|eles)/.test(txtE);
+  const empresaIA = /^\s*(empresa|fornecedor)\b/i.test(ia.motivo || '');
+  if (empresaIA || (!pacienteDoc && empresaTxt && (empresaForte || ia.acao === 'humano' || recusaOuDesvia))) {
+    ia.acao = 'humano'; ia.mensagem1 = F.empresa; ia.mensagem2 = ''; ia.mensagem3 = '';
+    if (!empresaIA) ia.motivo = 'Empresa ou fornecedor (não é paciente)' + (ia.motivo ? ': ' + ia.motivo : '');
+  }
 }
 let rota = 'responder';
 // Decisões que não dependem do texto da IA (revisão Codex, item 4):
@@ -1506,6 +1546,11 @@ UPDATE pacientes SET
   atualizado = now()
 WHERE telefone = $1::text
   AND ultimo_id IS NOT NULL   -- 24/11: #reiniciar no meio da resposta (ultimo_id vira NULL): descarta, não traz a conversa velha de volta
+  -- 02/12 (Codex item 12, pedido da Erica: "tem que esperar e então responder"): chegou mensagem nova da paciente enquanto esta
+  -- resposta era preparada (ultimo_id mudou). Aí esta resposta é descartada: nada é salvo nem enviado, a fila (pendente) fica
+  -- inteira e o turno da mensagem nova responde tudo junto. Exceção: se este turno já mexeu na agenda (marcou, remarcou ou
+  -- cancelou), salva e envia, porque a agenda já mudou e a paciente precisa saber.
+  AND (ultimo_id = $4::text OR $8::text IN ('definir', 'limpar'))
 RETURNING telefone, ultimo_id, coalesce(avaliacao_evento, '') AS evento, $12::text AS fechamento, $13::text AS envios;
 """, "[ $json.telefone, $json.pend, $json.texto, $json.id_msg, $json.pend_bruto, $json.nome_ia, $json.trat_ia, "
      "$json.aval, $json.aval_inicio, $json.aval_texto, $json.aval_evento, $json.fechamento, $json.envios, $json.nome_completo, $json.tel_contato, $json.aviso_humano, "
@@ -1800,18 +1845,31 @@ se(A, "Respondeu ao lembrete?", cond("={{ $json.lembrete_op }}", "notEmpty"), (4
 pg(A, "Lembrete: gravar a resposta", r"""
 -- Codex 30/11 (problema 4): a resposta vale só para os lembretes deste evento NESTE horário (evento + início).
 -- "não vou" e "remarcar" deixam a ficha apontando o lembrete por 24 h: uma confirmação clara depois reabre (manter a consulta).
-WITH l AS (
+-- 02/12 (Codex item 7): "parar" grava a recusa de lembretes deste telefone (uma linha só, evento 'parar:<telefone>').
+-- 02/12 (Codex item 12): só grava se a mensagem respondida ainda é a última da paciente ($6). Se chegou mensagem nova no meio,
+-- este turno é descartado e o próximo responde tudo junto (e entende a resposta ao lembrete de novo).
+WITH vale AS (
+  SELECT 1 FROM pacientes WHERE telefone = $1::text AND ultimo_id = $6::text
+), l AS (
   UPDATE lembretes SET status = $3::text, resposta = left($4::text, 500), respondido_em = now()
-  WHERE telefone = $1::text AND evento = $2::text AND inicio = $5::timestamptz AND tipo IN ('48h', 'vespera')
+  WHERE EXISTS (SELECT 1 FROM vale) AND $3::text <> 'parar'
+    AND telefone = $1::text AND evento = $2::text AND inicio = nullif($5::text, '')::timestamptz AND tipo IN ('48h', 'vespera')
     AND status IN ('enviado', 'nao_vai', 'remarcar')
+  RETURNING 1
+), s AS (
+  INSERT INTO lembretes (evento, telefone, inicio, tipo, texto, status, resposta, respondido_em)
+  SELECT 'parar:' || $1::text, $1::text, 'epoch'::timestamptz, 'parar', '', 'parar', left($4::text, 500), now()
+  WHERE EXISTS (SELECT 1 FROM vale) AND $3::text = 'parar'
+  ON CONFLICT (evento, tipo, inicio) DO NOTHING
   RETURNING 1
 )
 UPDATE pacientes SET lembrete_evento = CASE WHEN $3::text IN ('nao_vai', 'remarcar') THEN lembrete_evento END,
   lembrete_em = CASE WHEN $3::text IN ('nao_vai', 'remarcar') THEN lembrete_em END
-WHERE telefone = $1::text AND lembrete_evento = $2::text
-RETURNING telefone, (SELECT count(*) FROM l) AS lembretes;
+WHERE telefone = $1::text AND EXISTS (SELECT 1 FROM vale) AND (lembrete_evento = $2::text OR $3::text = 'parar')
+RETURNING telefone, (SELECT count(*) FROM l) AS lembretes, (SELECT count(*) FROM s) AS parou;
 """, "[ $('Ler ficha e instruções (só a última responde)').first().json.telefone, $json.lembrete_evento, $json.lembrete_op, "
-     "$('Ler ficha e instruções (só a última responde)').first().json.pendente, $json.lembrete_inicio ]", (4460, 1200), onError="continueRegularOutput")
+     "$('Ler ficha e instruções (só a última responde)').first().json.pendente, $json.lembrete_inicio || '', "
+     "$('Ler ficha e instruções (só a última responde)').first().json.ultimo_id ]", (4460, 1200), onError="continueRegularOutput")
 A.link("Decidir a ação", "Respondeu ao lembrete?")
 A.link("Respondeu ao lembrete?", "Lembrete: gravar a resposta", out=0)
 

@@ -1,6 +1,6 @@
 # Plano: próximo pacote (depois das correções Codex de 30/11)
 
-Escrito em 30/11/2026, depois das respostas da Erica. Branch `feat/pacote-antes-do-piloto` (pasta `keshion-wt-pacote`). **Nada deste pacote está publicado.** O que está no ar continua sendo a rodada 2, publicada em 30/11 às 14h57 (ver `PLANO-PUBLICACAO-pacote-antes-do-piloto.md`).
+Escrito em 30/11/2026, depois das respostas da Erica. Atualizado em 02/12/2026 com as respostas ao plano (seção 4) e o caso da empresa (item J). Branch `feat/pacote-antes-do-piloto` (pasta `keshion-wt-pacote`). **Nada deste pacote está publicado.** O que está no ar continua sendo a rodada 2, publicada em 30/11 às 14h57 (ver `PLANO-PUBLICACAO-pacote-antes-do-piloto.md`).
 
 ## Em 4 linhas
 
@@ -14,14 +14,16 @@ Escrito em 30/11/2026, depois das respostas da Erica. Branch `feat/pacote-antes-
 | # | Item | O que muda | Situação |
 |---|---|---|---|
 | A | Tirar o lembrete de 48 h (decisão da Erica, 30/11) | A véspera passa a ser o lembrete que pede confirmação; o de 2 h é só aviso. Base: "um lembrete na véspera da consulta (pedindo confirmação) e outro 2 horas antes". Linhas antigas com tipo `48h` na tabela continuam contando como "já pediu confirmação". | **Feito na branch** (`lembretes.py`, `teste_lembretes.js` 102/102 nas duas clínicas, base, nota no `PLANO-LEMBRETES.md`) |
-| B | Codex 7: quem recebe o lembrete | (1) Só número brasileiro depois de normalizar: começa com 55 e tem 12 ou 13 dígitos; descrição com dois números diferentes não recebe nada (ambíguo). (2) "Não quero mais lembretes": a Clara entende, responde com frase fixa e grava a recusa por telefone (linha na tabela `lembretes` com tipo `parar`, sem tabela nova); a rodada pula esse telefone. (3) Em `modo_teste`, o ✔ no Google só é marcado em evento de número de teste (a clínica de teste divide a agenda com a demo). | A fazer |
-| C | Codex 8: desligar de verdade | `preparar_banco.py` grava `config.lembretes = nao` quando `lembretes.ligado` é `false`; o cadastro só aceita booleano de verdade (a palavra "false" entre aspas dá erro). No passo a passo de publicação: se o fluxo está desligado no cadastro, despublicar o fluxo que está no servidor (com OK). | A fazer |
-| D | Codex 9: recesso no modo "só fora do horário" | `clinicaAberta` passa a olhar também `agenda.regras.bloqueios` (recesso de 22/12 a 06/01, inclusive virando o ano). No recesso a clínica conta como fechada e a Clara responde. | A fazer |
-| E | Codex 10: véspera em feriado prolongado | A busca de eventos passa de 72 h para 120 h (5 dias) e lê todas as páginas do Google (`nextPageToken`). Teste novo junta busca e seleção (caso L08: segunda depois de sexta feriado, sem sábado). | A fazer |
-| F | Codex 11: alinhar os testes | Já feito na rodada 2: 904 e 906, Letícia e Eduardo com 30 dias, juíza com as instruções atuais, `teste_pacote_c.js` da queixa de engolir. Falta: (1) marcar no `testes-checklist.md` e nos testes as decisões aprovadas (seção 3); (2) testar o SQL de verdade num banco descartável (ver decisão 2). | A fazer |
-| G | Codex 12: duas respostas ao mesmo tempo | Se couber: antes de enviar, conferir que a mensagem que gerou a resposta ainda é a última da paciente (`ultimo_id` igual ao do começo); se não for, a resposta vira "[não enviada]" e a mensagem nova é respondida. Teste do `replace` da pendência com trecho repetido. | Se couber |
-| H | Codex 13: documentos iguais ao que roda | `CLINICA-NOVA.md` com os três fluxos (Atendimento, Envio, Lembretes), como ligar, desligar e voltar atrás; `PLANO-LEMBRETES.md` e `PLANO-COPILOTO` com a situação certa; limpar trechos velhos do `RETOMAR-AQUI.md`. | A fazer |
-| I | Codex 15: segurança antes de dado real | Só o que não exige reiniciar o n8n nem mexer no servidor sem OK: (1) roteiro para criar os usuários limitados `clara_app` e `clinica_teste_app` (aplicar só com OK); (2) conferir se o Whapi manda um cabeçalho secreto no webhook e, se mandar, o fluxo recusar mensagem sem ele. Guardar menos dados das execuções que deram certo exige reiniciar o n8n: fica para uma janela aprovada. | Parcial |
+| B | Codex 7: quem recebe o lembrete | (1) Número do Brasil (com ou sem 55) ou, decisão de 02/12, número de fora quando vem com "+" (ou "00") e o código do país, como "WhatsApp: +39 ..."; sem código, vale a regra do Brasil. Descrição com dois números diferentes, ou com um número que não dá para entender, não recebe nada. (2) "Não quero mais lembretes": resposta fixa aprovada e recusa gravada por telefone (linha `parar` na tabela `lembretes`); a rodada pula esse telefone; no copiloto a recusa grava na hora. (3) Em `modo_teste`, o ✔ só vai para evento de número de teste. | **Feito na branch** (`teste_lembretes.js` 131/131) |
+| C | Codex 8: desligar de verdade | `preparar_banco.py` grava `config.lembretes = nao` quando `lembretes.ligado` é `false` (e recusa `config_no_banco.lembretes = sim` junto); gerador e `preparar_banco.py` só aceitam `true`/`false`. Desligar e despublicar: `CLINICA-NOVA.md`, seção 5. | **Feito na branch** |
+| D | Codex 9: recesso no modo "só fora do horário" | `clinicaAberta` olha também `agenda.regras.bloqueios` (22/12 a 06/01, virando o ano): no recesso a clínica conta como fechada. | **Feito na branch** (`teste_proximo_pacote.js`) |
+| E | Codex 10: véspera em feriado prolongado | Busca de 120 h (5 dias, aprovada em 02/12), até 2.500 eventos por página e todas as páginas (`nextPageToken`, até 10). Teste do caso L08 e de duas páginas. | **Feito na branch** |
+| F | Codex 11: alinhar os testes | Já feito na rodada 2: 904 e 906, Letícia e Eduardo com 30 dias, juíza com as instruções atuais, `teste_pacote_c.js` da queixa de engolir. Falta: testar o SQL de verdade num banco descartável no Postgres do servidor (aprovado em 02/12 "contanto que realmente seja apagado": registrar o resultado no repositório antes de apagar e conferir que sumiu). | **Falta** (pedir o OK direto à Erica antes de mexer no servidor) |
+| G | Codex 12: duas respostas ao mesmo tempo | **Obrigatório** (Erica, 02/12: "tem que esperar e então responder"). O "Salvar conversa e ficha" só salva e envia se a mensagem respondida ainda é a última da paciente (`ultimo_id`); se chegou mensagem nova no meio, a resposta é descartada, a fila fica inteira e o turno da mensagem nova responde tudo junto. Exceção: se o turno já marcou, remarcou ou cancelou, salva e envia. A gravação da resposta ao lembrete segue a mesma regra. | **Feito na branch** |
+| H | Codex 13: documentos iguais ao que roda | `CLINICA-NOVA.md` com os três fluxos, como desligar e voltar atrás; nota de situação no `PLANO-LEMBRETES.md`; `_leia` dos cadastros sem o 48 h. | **Feito na branch** |
+| I | Codex 15: segurança antes de dado real | Sem resposta da Erica (decisão 3): **nada aplicado**. | Parado |
+
+| J | Caso Numio (02/12): mensagem de empresa | Mensagem de empresa, fornecedor, operadora ou cobrança que não é de paciente vai para a equipe (humano) com a frase "Vou passar para a equipe, que retorna em breve.", sem negar relação com a empresa e sem conselho. Regra nas instruções e no código (sinal forte, como renovação do número da clínica, basta; sinal fraco só vale se a IA passou para a equipe ou recusou). Paciente pedindo nota fiscal ou recibo não entra. Urgência e dor ganham da regra. | **Feito na branch** (`teste_proximo_pacote.js`) |
 
 Fora deste pacote: concorrência completa (fila por paciente), monitor externo, cliente OAuth próprio do rclone, Postgres 16 para 17 e a sincronização com agenda de papel. Ficam no `RETOMAR-AQUI.md` como pendências conhecidas.
 
@@ -46,9 +48,11 @@ Fora deste pacote: concorrência completa (fila por paciente), monitor externo, 
 | Duas consultas do mesmo telefone na mesma rodada | Duas mensagens; a ficha aponta só a última | Risco conhecido e aceito para o piloto (registrado na rodada 2). |
 | Média 7 | Codex prefere tolerância zero para falha crítica além da média | A meta da Erica continua média 7 ou mais. O relatório lista à parte qualquer falha de dor, cancelar ou lembrete, mesmo com média boa. |
 
-## 4. Decisões da Erica (uma de cada vez)
+## 4. Decisões da Erica (respostas de 02/12/2026)
 
-1. **Recusa de lembretes (item B2):** quando a paciente disser "não quero mais lembretes", a Clara responde "Tudo bem, não mando mais lembretes. Se precisar, é só chamar aqui." e para de mandar lembrete para esse número. Aprova o texto?
-2. **Teste do SQL num banco descartável (item F):** criar, no Postgres do servidor, um banco temporário só para o teste (sem dados de paciente), rodar os SQLs dos fluxos nele e apagar no fim. Não mexe na demo nem no n8n. Pode?
-3. **Usuários limitados do banco (item I1):** aplicar no próximo pacote (troca a senha que o n8n usa para falar com o banco, com cópia e volta) ou só deixar o roteiro pronto?
-4. **Busca de 5 dias (item E):** a Clara passa a olhar a agenda de 5 dias, e não de 3. Não muda nada para a paciente, só deixa ver a véspera depois de feriado. Precisa de OK? (Recomendado: sim, vai junto.)
+1. **Texto da recusa de lembretes:** aprovado.
+2. **Banco descartável para o SQL:** aprovado, "contanto que realmente seja apagado". Registrar o resultado no repositório antes de apagar e conferir que sumiu.
+3. **Usuários limitados do banco (item I):** sem resposta. Nada aplicado.
+4. **Busca de 5 dias:** aprovada.
+
+Também em 02/12: A, C, D, E e F ok; G obrigatório; número de fora do Brasil aceito com o código do país; caso da empresa (item J).

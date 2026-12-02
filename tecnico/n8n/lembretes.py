@@ -1,5 +1,5 @@
 # Lembretes de consulta (30/11/2026, Pacote antes do piloto, parte 5). Plano e decisões da Erica: PLANO-LEMBRETES.md.
-# Fluxo próprio, "Lembretes", que roda a cada 30 minutos: lê a agenda do Google dos próximos 3 dias e manda, pelo fluxo
+# Fluxo próprio, "Lembretes", que roda a cada 30 minutos: lê a agenda do Google dos próximos 5 dias e manda, pelo fluxo
 # de Envio de sempre, o lembrete da véspera (pede confirmação) e o de 2 horas antes (só aviso) para os eventos que têm "WhatsApp: 55..."
 # na descrição. Sem resposta até 2 horas antes, a equipe recebe um aviso, uma vez só. Texto fixo: nenhum custo de IA.
 # Cada envio vira uma linha na tabela lembretes (schema-clara.sql): o mesmo lembrete nunca sai duas vezes.
@@ -72,6 +72,8 @@ function ultimoPermitidoAte(t) {
 const enviados = Array.isArray(r.enviados) ? r.enviados : [];
 const nomes = r.nomes || {};
 const pausados = new Set(Array.isArray(r.pausados) ? r.pausados : []);
+// 02/12 (Codex item 7): quem pediu para não receber mais lembretes (linha "parar" na tabela lembretes).
+const parados = new Set(Array.isArray(r.parados) ? r.parados : []);
 const prefixo = String(cfg.prefixo || '').replace(/\D/g, '');
 const ehTeste = tel => !!prefixo && String(tel || '').startsWith(prefixo);
 const lote = [], marcar = [], obsoletos = [];
@@ -92,12 +94,15 @@ for (const ev of (lidos.eventos || [])) {
   const confirmou = (ev.confirmado_titulo && !tituloVelho) || doEvento.some(l => l.status === 'confirmado');
   const desistiu = doEvento.some(l => l.status === 'nao_vai' || l.status === 'remarcar');
   // Confirmou pelo WhatsApp e o título ainda não tem o ✔: marca na agenda (a equipe vê quem confirmou).
-  if (doEvento.some(l => l.status === 'confirmado') && !ev.confirmado_titulo)
+  // 02/12 (Codex item 7.3): em modo_teste só mexe no título de evento de número de teste (a clínica de teste divide a
+  // agenda com a demo; um evento de paciente de verdade nunca ganha nem perde o ✔ por causa de um teste).
+  const podeMarcar = !cfg.modo_teste || ehTeste(ev.telefone);
+  if (podeMarcar && doEvento.some(l => l.status === 'confirmado') && !ev.confirmado_titulo)
     marcar.push({ tipo_item: 'marcar', evento: ev.id, summary: ev.summary, novo_summary: '✔ ' + String(ev.summary || '').trim() });
   // ✔ velho: tira da agenda, para a equipe não achar que o horário novo está confirmado.
-  else if (tituloVelho)
+  else if (podeMarcar && tituloVelho)
     marcar.push({ tipo_item: 'marcar', evento: ev.id, summary: ev.summary, novo_summary: String(ev.summary || '').replace(/^\s*✔\s*/, '') });
-  if (desistiu || pausados.has(ev.telefone)) continue;
+  if (desistiu || pausados.has(ev.telefone) || parados.has(ev.telefone)) continue;
   const p = partes(ini);
   const nome = String(ev.nome || nomes[ev.telefone] || '').trim().split(/\s+/)[0] || '';
   const oi = nome ? 'Oi, ' + nome + '!' : 'Oi!';
@@ -140,21 +145,31 @@ return saida;
 """
 
 LER_EVENTOS_JS = r"""
-// Só eventos com hora marcada e "WhatsApp: <número>" na descrição. O número vira só dígitos (com 55 se faltar).
-const r = $input.first().json || {};
-const itens = Array.isArray(r.items) ? r.items : [];
+// Só eventos com hora marcada e "WhatsApp: <número>" na descrição. O número vira só dígitos.
+// Codex 30/11 (item 10): a agenda vem em uma ou mais páginas do Google (todas as páginas são lidas).
+const itens = $input.all().flatMap(it => (it.json && Array.isArray(it.json.items)) ? it.json.items : []);
+// Codex 30/11 (item 7) e decisão da Erica de 02/12:
+// - Com "+" e código do país (ex.: "+39 ..."): aceita número internacional (8 a 15 dígitos, padrão E.164).
+//   "+55" segue a regra do Brasil. "00" no começo vale como "+".
+// - Sem código do país: regra do Brasil (DDD + número, 10 ou 11 dígitos, ganha o 55; ou 55 + DDD + número).
+// - O número fica na mesma linha de "WhatsApp:" (L09).
+// - Dois números diferentes na descrição, ou um número que não dá para entender: o evento não recebe lembrete (ambíguo).
+function normTel(mais, bruto) {
+  let d = String(bruto || '').replace(/\D/g, '');
+  if (!mais && d.startsWith('00')) { mais = true; d = d.slice(2); }
+  if (mais && !d.startsWith('55')) return d.length >= 8 && d.length <= 15 && !d.startsWith('0') ? d : '';
+  if (!mais && (d.length === 10 || d.length === 11)) d = '55' + d;
+  return (d.length === 12 || d.length === 13) && d.startsWith('55') ? d : '';
+}
 const eventos = [];
 for (const ev of itens) {
   if (ev.status === 'cancelled' || !ev.start || !ev.start.dateTime) continue;
   const desc = String(ev.description || '').replace(/<[^>]+>/g, ' ');
-  // Codex 30/11 (L09): o número fica na mesma linha (antes o espaço em branco incluía a quebra de linha e pegava dígitos da
-  // linha de baixo, descartando o contato) e tem de ser do Brasil (55 com DDD; sem o 55, ele é acrescentado).
-  const m = desc.match(/WhatsApp:[ \t]*\+?([\d \t().-]{10,22})/i);
-  if (!m) continue;
-  let tel = m[1].replace(/\D/g, '');
-  if (/\+/.test(m[0]) && !tel.startsWith('55')) continue;   // +1, +351...: número de fora do Brasil
-  if (tel.length === 10 || tel.length === 11) tel = '55' + tel;
-  if (tel.length < 12 || tel.length > 13 || !tel.startsWith('55')) continue;
+  const achados = [...desc.matchAll(/WhatsApp:[ \t]*(\+?)[ \t]*([\d(][\d \t().-]{0,23})/gi)];
+  if (!achados.length) continue;
+  const tels = achados.map(m => normTel(!!m[1], m[2]));
+  if (tels.some(t => !t) || new Set(tels).size !== 1) continue;
+  const tel = tels[0];
   const nome = (desc.match(/Paciente:\s*([^.\n]+)/i) || [, ''])[1].trim();
   const summary = String(ev.summary || '');
   eventos.push({ id: ev.id, telefone: tel, inicio: ev.start.dateTime, nome, summary, criado: ev.created || null,
@@ -250,14 +265,17 @@ SELECT coalesce((SELECT json_agg(l) FROM lembretes l
        coalesce((SELECT json_object_agg(telefone, coalesce(nome_paciente, nome, '')) FROM pacientes
                  WHERE telefone IN (SELECT jsonb_array_elements_text($2::jsonb))), '{}'::json) AS nomes,
        coalesce((SELECT json_agg(telefone) FROM pacientes WHERE pausado_ate > now()
-                 AND telefone IN (SELECT jsonb_array_elements_text($2::jsonb))), '[]'::json) AS pausados;
+                 AND telefone IN (SELECT jsonb_array_elements_text($2::jsonb))), '[]'::json) AS pausados,
+       coalesce((SELECT json_agg(DISTINCT telefone) FROM lembretes WHERE tipo = 'parar'
+                 AND telefone IN (SELECT jsonb_array_elements_text($2::jsonb))), '[]'::json) AS parados;
 """
 
 CONFIG_SQL = r"""
 SELECT coalesce((SELECT valor FROM config WHERE chave = 'lembretes'), 'sim') AS ligado,
        coalesce((SELECT valor FROM config WHERE chave = 'prefixo_teste'), '') AS prefixo,
        coalesce((SELECT valor FROM config WHERE chave = 'local_avaliacao'), '') AS local,
-       coalesce((SELECT valor FROM config WHERE chave = 'aprovador'), '') AS aprovador;
+       coalesce((SELECT valor FROM config WHERE chave = 'aprovador'), '') AS aprovador,
+       coalesce((SELECT valor FROM config WHERE chave = 'modo_teste'), '1') <> '0' AS modo_teste;
 """
 
 
@@ -280,10 +298,17 @@ def montar(Fluxo, nome, wid, code, http, pg, se, escolha, cond, chamar_envio, gc
     code(L, "Hora de mandar?", t(HORA_JS), (440, 0))
     se(L, "Rodar agora?", cond("={{ $json.rodar }}", "true", typ="boolean"), (660, 0))
     agora = "new Date().toISOString()"
-    ate = "new Date(Date.now() + 72 * 3600000).toISOString()"
-    http(L, "Ler a agenda (3 dias)", "GET",
-         "=" + gcal_eventos + "?singleEvents=true&orderBy=startTime&maxResults=250&timeMin={{ encodeURIComponent(" + agora
+    # Codex 30/11 (item 10): 5 dias (120 h, decisão da Erica de 02/12), para enxergar a véspera de uma consulta de segunda
+    # depois de feriado na sexta (até 88 h antes), e todas as páginas do Google (nextPageToken), não só a primeira.
+    ate = "new Date(Date.now() + 120 * 3600000).toISOString()"
+    http(L, "Ler a agenda (5 dias)", "GET",
+         "=" + gcal_eventos + "?singleEvents=true&orderBy=startTime&maxResults=2500&timeMin={{ encodeURIComponent(" + agora
          + ") }}&timeMax={{ encodeURIComponent(" + ate + ") }}", (880, 0), cred="google", timeout=30000)
+    L.nodes[-1]["parameters"]["options"]["pagination"] = {"pagination": {
+        "paginationMode": "updateAParameterInEachRequest",
+        "parameters": {"parameters": [{"type": "qs", "name": "pageToken", "value": "={{ $response.body.nextPageToken }}"}]},
+        "paginationCompleteWhen": "other", "completeExpression": "={{ !$response.body.nextPageToken }}",
+        "limitPagesFetched": True, "maxRequests": 10}}
     code(L, "Ler os eventos", LER_EVENTOS_JS, (1100, 0))
     pg(L, "Ler lembretes já enviados", LER_ENVIADOS_SQL, "[ JSON.stringify($json.ids), JSON.stringify($json.tels) ]", (1320, 0))
     code(L, "Escolher lembretes", t(ESCOLHER_JS), (1540, 0))
@@ -299,8 +324,8 @@ def montar(Fluxo, nome, wid, code, http, pg, se, escolha, cond, chamar_envio, gc
     pg(L, "Fechar lembretes do horário antigo", OBSOLETOS_SQL, "[ JSON.stringify($json.obsoletos) ]", (1980, 400),
        onError="continueRegularOutput")
     for a, b, o in (("A cada 30 minutos", "Ler a config dos lembretes", 0), ("Ler a config dos lembretes", "Hora de mandar?", 0),
-                    ("Hora de mandar?", "Rodar agora?", 0), ("Rodar agora?", "Ler a agenda (3 dias)", 0),
-                    ("Ler a agenda (3 dias)", "Ler os eventos", 0), ("Ler os eventos", "Ler lembretes já enviados", 0),
+                    ("Hora de mandar?", "Rodar agora?", 0), ("Rodar agora?", "Ler a agenda (5 dias)", 0),
+                    ("Ler a agenda (5 dias)", "Ler os eventos", 0), ("Ler os eventos", "Ler lembretes já enviados", 0),
                     ("Ler lembretes já enviados", "Escolher lembretes", 0), ("Escolher lembretes", "Enviar ou marcar?", 0),
                     ("Enviar ou marcar?", "Registrar os lembretes (sem repetir)", 0), ("Enviar ou marcar?", "Marcar confirmado na agenda", 1),
                     ("Enviar ou marcar?", "Fechar lembretes do horário antigo", 2),

@@ -9,7 +9,7 @@
   "fuso": "America/Sao_Paulo",
   "duracao_avaliacao_min": 60,
   "lembretes": {
-    "_leia": "Lembrete de consulta 48 h antes, na véspera e 2 h antes, pelo WhatsApp (plano em tecnico/n8n/PLANO-LEMBRETES.md). Só para eventos da agenda com \"WhatsApp: 55...\" na descrição. Ligado: o gerador cria o fluxo Lembretes (fluxos.id_lembretes). Para desligar na hora sem publicar: config.lembretes = nao no banco.",
+    "_leia": "Lembrete de consulta na véspera (pede confirmação) e 2 h antes, pelo WhatsApp (o de 48 h saiu em 30/11) (plano em tecnico/n8n/PLANO-LEMBRETES.md). Só para eventos da agenda com \"WhatsApp: ...\" na descrição (número do Brasil, ou de fora com +código do país; dois números diferentes: sem lembrete). lembretes.ligado só aceita true ou false (sem aspas). Ligado: o gerador cria o fluxo Lembretes (fluxos.id_lembretes). Para desligar na hora sem publicar: config.lembretes = nao no banco.",
     "ligado": false
   },
   "fluxos": {

@@ -47,6 +47,15 @@ for _k in ("no_horario", "fora_do_horario"):
         sys.exit("config_no_banco." + _k + " precisa ser \"sim\", \"copiloto\" ou \"nao\"")
 if valores.get("lembretes", "sim") not in ("sim", "nao"):
     sys.exit("config_no_banco.lembretes precisa ser \"sim\" ou \"nao\"")
+# Codex 30/11 (item 8): lembretes.ligado = false no cadastro desliga também no banco (config.lembretes = nao), porque o
+# fluxo que já está publicado continua rodando até ser despublicado. Só booleano de verdade.
+_lig = (CLI.get("lembretes") or {}).get("ligado", False)
+if not isinstance(_lig, bool):
+    sys.exit("lembretes.ligado precisa ser true ou false (sem aspas) em clientes/" + SLUG + "/clinica.json")
+if not _lig:
+    if valores.get("lembretes") == "sim":
+        sys.exit("lembretes.ligado é false, mas config_no_banco.lembretes é \"sim\": escolha um dos dois")
+    valores["lembretes"] = "nao"
 if valores.get("modo_teste") not in ("0", "1"):
     sys.exit("config_no_banco.modo_teste precisa ser \"1\" (teste) ou \"0\" (valendo)")
 for k, v in valores.items():

@@ -100,6 +100,18 @@ unset PGPASSWORD
 
 ## 5. Fluxos (C)
 
+Cada clínica tem até três fluxos, todos gerados por `gerar_fluxos.py` em `gerados/<slug>/` (revisto em 02/12/2026, Codex item 13):
+
+| Fluxo | Arquivo | Id no cadastro | O que faz |
+|---|---|---|---|
+| Atendimento | `atendimento.json` | `fluxos.id_atendimento` | recebe a mensagem do WhatsApp (webhook), decide e responde |
+| Envio | `envio.json` | `fluxos.id_envio` | manda as mensagens com jeito humano; em `modo_teste = 1` tudo vai para `saidas_teste` |
+| Lembretes | `lembretes.json` | `fluxos.id_lembretes` | de hora em hora, das 8h às 19h59: lê 5 dias da agenda e manda a véspera (pede confirmação) e o aviso de 2 h antes |
+
+O fluxo Lembretes só é gerado quando `lembretes.ligado` é `true` (sem aspas; texto como `"false"` dá erro). Com `false`, o `preparar_banco.py` grava `config.lembretes = nao`.
+
+**Desligar os lembretes:** na hora, sem publicar nada: `UPDATE config SET valor = 'nao' WHERE chave = 'lembretes';` no banco da clínica (com OK). Para valer de vez: `lembretes.ligado = false` no cadastro, rodar `preparar_banco.py` e, se o fluxo Lembretes já estava no servidor, despublicar (`n8n unpublish:workflow --id=<id_lembretes>`, com OK, sem reiniciar). Para religar: `config.lembretes = sim` (e publicar o fluxo de novo, se tinha sido despublicado).
+
 1. Criar um caminho secreto para o webhook (`openssl rand -hex 16`) e colocar em `tecnico/n8n/segredos.local.json`: `"<slug>": {"webhook_path": "..."}`.
 2. Gerar: `python tecnico/n8n/gerar_fluxos.py <slug>`. Ele recusa a ficha se algo coincidir com outra clínica.
 3. Se já existir versão no ar (fluxo atualizado, não clínica nova), guardar a atual antes. A pasta fica no servidor, com permissão 700, porque o fluxo contém o caminho secreto do webhook:
@@ -121,7 +133,7 @@ docker compose exec -T n8n sh -c "n8n import:workflow --input=/tmp/<id>.json && 
 docker compose exec -T -u root n8n rm -f /tmp/<id>.json; rm -f /tmp/<id>.json
 ```
 
-5. Conferir na tela do n8n: os dois fluxos com os ids certos, publicados, com as credenciais desta clínica (nenhuma da demo) e o nome da assistente certo. Conferir também que o publicado é igual ao gerado (exportar e comparar com o arquivo de `gerados/`).
+5. Conferir na tela do n8n: os fluxos (Atendimento, Envio e, se ligado, Lembretes) com os ids certos, publicados, com as credenciais desta clínica (nenhuma da demo) e o nome da assistente certo. Conferir também que o publicado é igual ao gerado (exportar e comparar com o arquivo de `gerados/`).
 
 **Voltar à versão anterior** (se o teste da seção 7 falhar, ou a Erica pedir): com OK da Erica, importar de novo o arquivo guardado no passo 3 e publicar, sem reiniciar:
 
@@ -132,7 +144,7 @@ docker compose exec -T n8n sh -c "n8n import:workflow --input=/tmp/<id>.json && 
 docker compose exec -T -u root n8n rm -f /tmp/<id>.json
 ```
 
-Em clínica nova (sem versão anterior), voltar atrás é despublicar os dois fluxos (`n8n unpublish:workflow --id=<id>`) e, se preciso, tirar o webhook do painel do Whapi. O banco da clínica não é apagado.
+Em clínica nova (sem versão anterior), voltar atrás é despublicar os fluxos (`n8n unpublish:workflow --id=<id>`, um de cada vez, Lembretes primeiro) e, se preciso, tirar o webhook do painel do Whapi. O banco da clínica não é apagado.
 
 ## 6. Ligar o WhatsApp (E, com OK da clínica)
 

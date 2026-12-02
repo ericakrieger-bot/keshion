@@ -259,7 +259,9 @@ tenta('codex respostas', () => {
   d = decidir('Confirmo', IA('responder', 'Ok'));
   t('Codex: a resposta leva evento e início do lembrete (grava só esse horário)', d.lembrete_evento === 'ev9' && d.lembrete_inicio === INI, d.lembrete_inicio);
   const sqlG = nosA['Lembrete: gravar a resposta'].parameters;
-  t('Codex: gravar a resposta filtra por evento + início', /inicio = \$5::timestamptz/.test(sqlG.query) && /lembrete_inicio/.test(sqlG.options.queryReplacement));
+  t('Codex: gravar a resposta filtra por evento + início', /inicio = nullif\(\$5::text, ''\)::timestamptz/.test(sqlG.query) && /lembrete_inicio/.test(sqlG.options.queryReplacement));
+  t('02/12 (item 12): gravar a resposta só vale se a mensagem ainda é a última (ultimo_id)', /ultimo_id = \$6::text/.test(sqlG.query)
+    && /first\(\)\.json\.ultimo_id \]/.test(sqlG.options.queryReplacement));
   // Reabrir: disse que não ia (consulta da equipe) e depois confirma com clareza.
   const reab = { lembrete: { ...FICHA.lembrete, status: 'nao_vai' } };
   d = decidir('ok', IA('responder', 'Certo.'), reab);
@@ -296,8 +298,71 @@ tenta('codex eventos', () => {
   t('Codex L09 número com "2026" na linha de baixo: aceito e certo', e.length === 1 && e[0].telefone === '554199900211', e);
   e = ler([{ ...base, description: 'WhatsApp: (41) 99900-2110' }]);
   t('Codex L09 número sem 55: ganha o 55', e.length === 1 && e[0].telefone === '5541999002110', e);
+  // 02/12 (decisão da Erica): número internacional vale quando vem com "+" e o código do país.
   e = ler([{ ...base, description: 'WhatsApp: +1 415 555 0100' }]);
-  t('Codex L09 número de fora do Brasil: recusado', e.length === 0, e);
+  t('02/12 número internacional com +código do país: aceito', e.length === 1 && e[0].telefone === '14155550100', e);
+  e = ler([{ ...base, description: 'WhatsApp: +39 347 123 4567' }]);
+  t('02/12 número da Itália (+39): aceito', e.length === 1 && e[0].telefone === '393471234567', e);
+  e = ler([{ ...base, description: 'WhatsApp: 0039 347 123 4567' }]);
+  t('02/12 "00" no começo vale como "+"', e.length === 1 && e[0].telefone === '393471234567', e);
+  e = ler([{ ...base, description: 'WhatsApp: +55 41 99900-2110' }]);
+  t('02/12 "+55" segue a regra do Brasil', e.length === 1 && e[0].telefone === '5541999002110', e);
+  e = ler([{ ...base, description: 'WhatsApp: 347 123 4567 890' }]);
+  t('02/12 número sem código do país que não é do Brasil: recusado', e.length === 0, e);
+  e = ler([{ ...base, description: 'WhatsApp: 554199900211. Mãe: WhatsApp: 554199900212' }]);
+  t('02/12 (item 7) dois números diferentes: sem lembrete (ambíguo)', e.length === 0, e);
+  e = ler([{ ...base, description: 'WhatsApp: 554199900211. Lembrete para WhatsApp: (41) 99900-211' }]);
+  t('02/12 (item 7) o mesmo número escrito duas vezes: aceito', e.length === 1 && e[0].telefone === '554199900211', e);
+  e = ler([{ ...base, description: 'WhatsApp: 554199900211. Outro: WhatsApp: 12345' }]);
+  t('02/12 (item 7) um número que não dá para entender: sem lembrete', e.length === 0, e);
+});
+tenta('02/12 agenda de 5 dias, várias páginas e recusa de lembretes', () => {
+  // Item 10: duas páginas do Google (o n8n entrega uma página por item) são lidas juntas.
+  const pags = [{ items: [evGoogle('p1', QUI14, 'WhatsApp: 554199900301')], nextPageToken: 'abc' },
+                { items: [evGoogle('p2', QUI14, 'WhatsApp: 554199900302')] }];
+  const e = rodar(nosL, 'Ler os eventos', pags, { 'Hora de mandar?': {} })[0].json.eventos;
+  t('02/12 (item 10) duas páginas da agenda: lê os eventos das duas', e.map(x => x.id).join(',') === 'p1,p2', e.map(x => x.id));
+  const ag = nosL['Ler a agenda (5 dias)'];
+  t('02/12 (item 10) busca de 120 h (5 dias) com todas as páginas (pageToken)', !!ag && /120 \* 3600000/.test(ag.parameters.url)
+    && ag.parameters.options.pagination.pagination.parameters.parameters[0].name === 'pageToken'
+    && /nextPageToken/.test(ag.parameters.options.pagination.pagination.completeExpression), ag && ag.parameters.url);
+  t('02/12 (item 10) as conexões usam o nó novo', (lem.connections['Rodar agora?'].main[0] || []).some(c => c.node === 'Ler a agenda (5 dias)')
+    && !!lem.connections['Ler a agenda (5 dias)']);
+  // L08: clínica sem sábado, consulta segunda 23/11, sexta 20/11 feriado: a véspera é quinta 19/11 às 18h (88 h antes).
+  const quinta = new Date('2026-11-19T18:00:00-03:00').getTime(), seg = new Date('2026-11-23T10:00:00-03:00').getTime();
+  t('02/12 (Codex L08) a busca de 120 h enxerga a consulta na hora da véspera de quinta', seg - quinta <= 120 * 3600000, (seg - quinta) / 3600000);
+  // Item 7: quem pediu para não receber mais lembretes não recebe.
+  let r = escolher('2026-12-02T18:00:00-03:00', [ev('e1', QUI14)], [], { parados: ['554199900101'] });
+  t('02/12 (item 7) pediu para parar os lembretes: nada sai', r.tipos === '', r.tipos);
+  r = escolher('2026-12-02T18:00:00-03:00', [ev('e1', QUI14)], [], { parados: ['554199900999'] });
+  t('02/12 (item 7) controle: outro número parou, este recebe', r.tipos === 'vespera', r.tipos);
+  t('02/12 (item 7) a leitura dos enviados traz quem parou', /tipo = 'parar'/.test(nosL['Ler lembretes já enviados'].parameters.query));
+});
+tenta('02/12 (item 7.3) modo teste: ✔ só em evento de número de teste', () => {
+  const comCfg = (cfgExtra, tel) => rodar(nosL, 'Escolher lembretes', { enviados: [env('vespera', QUI14, 'confirmado', { telefone: tel })], nomes: {}, pausados: [] },
+    { 'Hora de mandar?': { ...CFG, ...cfgExtra }, 'Ler os eventos': { eventos: [ev('e1', QUI14, { telefone: tel })], agora_teste: '2026-12-02T18:00:00-03:00' } })
+    .map(x => x.json).filter(x => x.tipo_item === 'marcar');
+  t('02/12 modo teste + número de paciente real: não mexe no título', comCfg({ modo_teste: true }, '5541988887777').length === 0);
+  t('02/12 modo teste + número de teste: marca o ✔', comCfg({ modo_teste: true }, '554199900101').length === 1);
+  t('02/12 fora do modo teste: número real ganha o ✔', comCfg({ modo_teste: false }, '5541988887777').length === 1);
+  t('02/12 a leitura da config traz o modo_teste', /chave = 'modo_teste'/.test(nosL['Ler a config dos lembretes'] ? nosL['Ler a config dos lembretes'].parameters.query : JSON.stringify(lem.nodes.filter(n => /config/i.test(n.name)).map(n => n.parameters.query))));
+});
+tenta('02/12 recusa de lembretes (atendimento)', () => {
+  const textoParar = 'Tudo bem, não mando mais lembretes. Se precisar, é só chamar aqui.';
+  for (const frase of ['não quero mais receber lembretes', 'pode parar de mandar lembrete', 'por favor, sem lembretes', 'não precisa mandar lembrete', 'pare com os lembretes']) {
+    const d = decidir(frase, IA('responder', 'Ok!'));
+    t('02/12 "' + frase + '": resposta fixa e grava "parar"', d.lembrete_op === 'parar' && d.rota === 'responder' && d.mensagem1 === textoParar, [d.lembrete_op, d.rota, d.mensagem1]);
+  }
+  let d = decidir('não quero mais lembretes', IA('responder', 'Ok!'), { lembrete_evento: null, lembrete: null, conversa: '' });
+  t('02/12 recusa sem lembrete esperando resposta também grava', d.lembrete_op === 'parar' && d.mensagem1 === textoParar, d.lembrete_op);
+  d = decidir('não quero mais lembretes', IA('responder', 'Ok!'), {}, true);
+  t('02/12 recusa no copiloto grava na hora (não espera a aprovação)', d.lembrete_op === 'parar' && !d.lembrete_copiloto, [d.lembrete_op, d.lembrete_copiloto]);
+  d = decidir('obrigada pelo lembrete, confirmo', IA('responder', 'Ok!'));
+  t('02/12 controle: "obrigada pelo lembrete, confirmo" confirma (não para)', d.lembrete_op === 'confirmado', d.lembrete_op);
+  d = decidir('não vou conseguir ir', IA('responder', 'Ok!'));
+  t('02/12 controle: "não vou conseguir ir" não para os lembretes', d.lembrete_op === 'nao_vai', d.lembrete_op);
+  const q = nosA['Lembrete: gravar a resposta'].parameters.query;
+  t('02/12 SQL grava a recusa uma vez só por telefone', /'parar:' \|\| \$1::text/.test(q) && /ON CONFLICT \(evento, tipo, inicio\) DO NOTHING/.test(q));
 });
 tenta('codex envio', () => {
   const env2 = JSON.parse(fs.readFileSync(pasta + 'envio.json', 'utf8'));

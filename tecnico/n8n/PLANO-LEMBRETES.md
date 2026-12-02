@@ -4,6 +4,8 @@ Escrito em 30/11/2026. **Construído em 30/11** (branch `feat/pacote-antes-do-pi
 
 > **Mudança de 30/11/2026 (decisão da Erica, entra no próximo pacote):** o lembrete de 48 horas saiu. Ficam a véspera, que pede confirmação, e o de 2 horas, que é só aviso. O que este plano diz do 48 h vale só para a versão publicada em 30/11.
 
+> **Situação em 02/12/2026 (próximo pacote, na branch `feat/pacote-antes-do-piloto`, ainda não publicado):** sem o lembrete de 48 h; busca de 5 dias (120 h) com todas as páginas da agenda; número do Brasil ou de fora com "+código do país" (dois números diferentes na descrição: sem lembrete); "não quero mais lembretes" grava a recusa por telefone (tipo `parar`) e a rodada pula esse número; em `modo_teste` o ✔ só vai para evento de número de teste; `lembretes.ligado` só aceita `true` ou `false`. Testes: `teste_lembretes.js` 131/131 nas duas clínicas.
+
 ## Em 4 linhas
 
 - **O que é:** a Clara manda sozinha um lembrete pelo WhatsApp 48 horas antes, na véspera e 2 horas antes de cada consulta, avaliação ou procedimento, e entende a resposta ("confirmo", "não vou", "quero remarcar").

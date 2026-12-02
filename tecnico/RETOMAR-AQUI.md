@@ -36,6 +36,12 @@ A Clara (assistente de WhatsApp da clínica demo da Dra. Suzana) **roda no n8n p
 | Testes | lista e registro de rodadas em `tecnico/testes-checklist.md`; scripts em `tecnico/teste-ab/`. Números com prefixo `554199900` nunca saem pelo WhatsApp. **Um teste por vez e só na conversa de testes da Erica** |
 | Backup | todo dia às 03h, criptografado, no Google Drive da conta da demo (30 dias). Resultado em `/opt/keshion/backups/STATUS-BACKUP.txt`. Restauração: `tecnico/servidor-n8n.md`, seção Backup |
 
+## 02/12: próximo pacote pronto na branch (NADA publicado)
+
+- **Na branch `feat/pacote-antes-do-piloto` (pasta `keshion-wt-pacote`):** itens A a E, G, H e J do `tecnico/n8n/PLANO-PROXIMO-PACOTE.md`. Destaques: sem lembrete de 48 h; recusa de lembretes; número de fora com +código do país; agenda de 5 dias; recesso conta como fechado; resposta descartada quando chega mensagem nova no meio (responde tudo junto); mensagem de empresa vai para a equipe com frase neutra (caso Numio).
+- **Testes locais verdes nas duas clínicas:** lembretes 131, Pacote C 136, copiloto 77, Pacote A 42, data e hora 61 + 32, próximo pacote 20, Jev 44.
+- **Falta:** item F (SQL num banco descartável no servidor, com OK direto da Erica, registro no repositório e conferência de que foi apagado); OK para publicar; teste único (`tecnico/teste-ab/PROMPT-TESTE-pacote-antes-do-piloto.md`); revisão Codex. Item I parado (sem resposta da Erica).
+
 ## 30/11, noite: próximo pacote em construção (NADA publicado)
 
 - **Respostas da Erica:** frase "Só para eu entender..." aprovada; texto da base aprovado; **tirar o lembrete de 48 h** (fica a véspera, que pede confirmação, e o de 2 h, só aviso); itens 7 a 10 do Codex e o que couber de 11 a 15 vão **todos juntos no próximo pacote, com um teste só no fim**; push liberado (a confirmar aqui na sessão técnica).
