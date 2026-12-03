@@ -26,7 +26,7 @@ Quando dois documentos discordarem, vale o desta tabela.
 | Site | `site/DECISOES.md` e `site/copy-v4.html` | Design: `site/design-v1.html` |
 | Pesquisa de mercado | `pesquisa/` (concorrentes, nichos, análise competitiva de 22/11, red team de 22/11, organização da operação dos pilotos de 22/11) | `arquivo/pesquisa-2026-10/guia-tecnico-e-mercado.html` é de 04/10, só referência |
 | Histórico das decisões | `historico-e-estrategia.md` | Só para consultar o porquê de uma decisão |
-| Roadmap, tarefas, decisões e daily | **Notion** (página KESHION AI), mantido pelo agente `project-manager` | Nada de roadmap em arquivo na pasta |
+| Roadmap, tarefas, decisões e daily | **Notion** (página KESHION AI), mantido pelo agente `keshion-project-manager` | Nada de roadmap em arquivo na pasta |
 | Agentes (PM e especialistas) | `.claude/agents/` | |
 
 ## 2. Estrutura das pastas

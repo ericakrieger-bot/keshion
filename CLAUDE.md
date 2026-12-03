@@ -37,8 +37,8 @@ Keshion IA (sócio: Sérgio; domínio keshion.com, e-mail contato@keshion.com, a
 
 ## Project Manager
 
-- Agente `project-manager` (`.claude/agents/project-manager.md`): daily, status, prioridades, riscos e organização no GitHub e no Notion. Quando a Erica pedir "daily", "status" ou "o que eu faço hoje", usar esse agente e o formato de daily dele (10 blocos, do Termômetro ao que o PM atualizou). O PM também mantém o Notion em dia todo dia.
-- Especialistas que o PM consulta (e que a Erica pode chamar direto): `estrategia`, `tecnico`, `marketing` e `vendas`, em `.claude/agents/`. Cada um tem a lista do que resolve sozinho, do que exige OK e das ferramentas do pm-skills que usa (plugins ligados em `.claude/settings.json`).
+- Agente `keshion-project-manager` (`.claude/agents/keshion-project-manager.md`): daily, status, prioridades, riscos e organização no GitHub e no Notion. Quando a Erica pedir "daily", "status" ou "o que eu faço hoje", usar esse agente e o formato de daily dele (10 blocos, do Termômetro ao que o PM atualizou). O PM também mantém o Notion em dia todo dia.
+- Especialistas que o PM consulta (e que a Erica pode chamar direto): `keshion-estrategia`, `keshion-tecnico`, `keshion-marketing` e `keshion-vendas`, em `.claude/agents/`. Cada um tem a lista do que resolve sozinho, do que exige OK e das ferramentas do pm-skills que usa (plugins ligados em `.claude/settings.json`).
 - Daily automático todo dia às 9h (tarefa agendada `keshion-pm-daily` no app do Claude; roda só com o app aberto).
 - Executor todo dia às 14h (tarefa `keshion-executor-14h`): faz o que o daily marcou em "Para o executor das 14h" (só o que os especialistas resolvem sozinhos) e registra na seção "✅ Executor 14h" da página do daily no Notion.
 
@@ -48,12 +48,16 @@ Mapa completo, com a fonte oficial de cada assunto e as decisões em aberto: `MA
 
 | Onde | O quê |
 |---|---|
-| `MAPA-DO-PROJETO.md` | onde está cada coisa e qual arquivo vale |
-| `tecnico/` | n8n, servidor, testes, revisões |
-| `clientes/` | uma pasta por clínica (sem dados de pacientes) |
-| `comercial/` | oferta, proposta, contrato |
-| `app-crm-painel/` | app da clínica, CRM e painel |
-| `pesquisa/` | mercado, nichos, concorrentes |
-| `plano-estrategico-keshion.md` | plano de longo prazo (metas até 2030) |
 | `arquivo/` | o que saiu de uso, com o registro em `arquivo/LOG.md` |
 | `keshion-wt-copiloto/` (pasta irmã) | branch do copiloto e do modo "só fora do horário", em construção |
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
