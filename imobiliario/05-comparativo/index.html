@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Comparativo dos cinco produtos</title>
+<meta name="claude:search" content="Documento que compara cinco ideias de produto para imobiliárias: recuperação de leads, busca na ligação, central de chaves, pós-venda de aluguel e pós-venda de incorporadora. Traz notas por critério, tabela lado a lado, ficha de cada produto, concorrentes, preços em hipótese, riscos e o plano de um painel simulado de clientes.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F7F8F4,#0B1126);--ink:light-dark(#0B1126,#F7F8F4);--mut:light-dark(#50596A,#CCD5E6);--nev:light-dark(#E8EFF9,#17233E);--lin:light-dark(#CCD5E6,#3A4A6B);--az:light-dark(#2459A6,#8DB8F8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Manrope,Arial,sans-serif;font-weight:700;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,48px);max-width:22ch}h2{font-size:clamp(26px,3.2vw,36px)}h3{font-size:22px;margin-top:34px}
+p,ul,ol{max-width:70ch;margin:14px 0 0}ul,ol{padding-left:22px}li{margin-bottom:8px}
+.band{padding:clamp(30px,4vw,56px) max(5vw,16px)}.in{max-width:1180px;margin-inline:auto}.nev{background:var(--nev)}
+.logo{height:32px;display:block;margin-bottom:22px}.esc{display:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cla{display:none}:root:not([data-theme=light]) .esc{display:block}}
+:root[data-theme=dark] .cla{display:none}:root[data-theme=dark] .esc{display:block}
+.scroll{overflow-x:auto;margin-top:22px}
+table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.45}th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid var(--lin)}thead th{color:var(--az);font-weight:600}tbody th{font-weight:600}
+.lado{min-width:1080px}.lado tbody th{width:140px}.nota{min-width:620px}.nota td,.nota thead th:not(:first-child){text-align:center;padding-right:0}.nota td:last-child{font:700 22px Manrope,Arial,sans-serif}
+dl{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px 20px;margin:18px 0 0;max-width:900px}dt{font-weight:600;color:var(--az)}dd{margin:0}
+@media(max-width:600px){dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:12px}}
+a{color:var(--az)}.mut{color:var(--mut)}
+</style></head><body>
+<header class="band nev"><div class="in"><img class="logo cla" src="logo-claro.svg" alt="keshion AI"><img class="logo esc" src="logo-escuro.svg" alt="keshion AI">
+<h1>Qual dos cinco produtos vale testar primeiro</h1>
+<p><b>Recuperação de leads</b> para começar a vender, porque a imobiliária decide sozinha, já temos boa parte e é a mais rápida de testar. <b>Central de chaves</b> para investigar em paralelo, porque alguém já pediu. As duas juntas custam pouco para testar.</p>
+<p>O <b>pós-venda de aluguel desceu</b>: a pesquisa de hoje achou mais concorrentes do que a de 20/12. A <b>incorporadora</b> tem a maior nota, mas dono de imobiliária não é quem compra esse produto.</p>
+<p class="mut">Tudo aqui é hipótese da Keshion, sem conversa com cliente. 22/12/2026.</p></div></header>
+<section class="band"><div class="in"><h2>Notas de 1 a 5</h2>
+<div class="scroll"><table class="nota"><thead><tr><th>Produto</th><th>Dor real</th><th>Rápido de testar</th><th>Diferencial</th><th>Reaproveita</th><th>Ticket</th><th>Total</th></tr></thead><tbody id="n"></tbody></table></div>
+<p>Mudou em relação a 20/12: o diferencial do aluguel caiu de 4 para 2. Chaves e busca são notas novas. A nota não mede se o cliente consegue decidir sozinho, e isso pesa contra as chaves (várias imobiliárias) e a incorporadora (outro comprador).</p></div></section>
+<section class="band nev"><div class="in"><h2>Lado a lado</h2><div class="scroll"><table class="lado"><thead id="lh"></thead><tbody id="l"></tbody></table></div></div></section>
+<main id="f"></main>
+<section class="band nev"><div class="in"><h2>Como os produtos se combinam</h2><ul>
+<li><b>Recuperação, depois busca:</b> o lead volta dizendo o que mudou, e a busca acha o imóvel certo.</li>
+<li><b>Chaves e busca:</b> usam a mesma base de imóveis. Construir a base uma vez serve aos dois.</li>
+<li><b>Recuperação e aluguel:</b> a mesma imobiliária pode comprar os dois, com o mesmo número e o mesmo contrato.</li>
+<li><b>Incorporadora:</b> venda separada, com outro comprador. As imobiliárias servem para indicar.</li></ul>
+<h3>Por qual caminho seguir</h3><ul>
+<li>Se quem pediu as chaves <b>fala pela rede</b>: chaves primeiro, com 2 ou 3 imobiliárias e uns 50 imóveis.</li>
+<li>Se fala por <b>uma imobiliária só</b>: recuperação de leads primeiro.</li>
+<li>Se o amigo <b>administra locação e está insatisfeito</b> com a ferramenta atual: aluguel volta para a disputa.</li></ul></div></section>
+<section class="band"><div class="in"><h2>Painel simulado de clientes</h2>
+<p>Doze agentes de IA fazem o papel de donos, diretores, gerentes e corretores. Cada um responde sozinho, sem ver as respostas dos outros nem a nossa preferência.</p>
+<div class="scroll"><table><thead><tr><th>Quem</th><th>Quantos</th><th>Por que ouvir</th></tr></thead><tbody>
+<tr><td>Donos de imobiliária pequena e média</td><td>4</td><td>Decidem e pagam</td></tr>
+<tr><td>Diretores (rede e comercial)</td><td>3</td><td>Dizem se as chaves funcionam entre imobiliárias</td></tr>
+<tr><td>Gerente de locação</td><td>1</td><td>Vive a dor do aluguel</td></tr>
+<tr><td>Corretores (de equipe e autônomos)</td><td>4</td><td>Usam a busca e as chaves no dia a dia</td></tr></tbody></table></div>
+<h3>O que queremos saber</h3><ul>
+<li>Que problema citam antes de ouvir os produtos.</li><li>Qual comprariam, qual nunca comprariam, ou nenhum.</li><li>Quanto pagariam e quem aprova a compra.</li><li>O que já usam e por que trocariam.</li><li>A frase que faria desistir.</li></ul>
+<h3>O que o painel não prova</h3>
+<p>São respostas de IA, não de clientes. Agentes tendem a ser gentis e parecidos entre si. O painel serve para achar objeções e melhorar as perguntas das conversas reais. Ele não prova demanda nem preço. A decisão vem de 5 a 10 conversas de verdade.</p></div></section>
+<section class="band nev"><div class="in"><h2>Fontes</h2><ul>
+<li><a href="https://www.zimobi.com.br/ferramentas-para-imobiliarias/">Zimobi: 40 ferramentas para imobiliárias</a> (lista feita por um concorrente)</li>
+<li><a href="https://lps.superlogica.com/imobi/sistema-imobiliario">Superlógica Imobi</a></li>
+<li><a href="https://iagentic.com.br/blog/agente-ia-whatsapp-administradoras-condominios-imobiliarias-superlogica-vista-boletos-locacao">iAgentic: agentes para locação</a></li>
+<li><a href="https://morada.ai/blog/recuperacao-de-leads-descartados/">Morada.ai: recuperação de leads descartados</a></li>
+<li><a href="https://ajuda.apresenta.me/books/imoveis/page/como-cadastrar-uma-chave-e-vincula-la-a-um-imovel/revisions/2624/changes">Apresenta.me: módulo de chaves</a></li>
+<li><a href="https://claude.ai/artifact/TmgAPRWFy7A4TtZxSa7TiS">Nossa pesquisa de 20/12</a> e <a href="https://claude.ai/artifact/2QRNa8mq3j1TTuRxCbjLtp">mapas dos produtos</a></li></ul>
+<p>A busca por concorrentes de chaves e de busca na ligação foi curta. "Não achamos" não quer dizer que não existe.</p></div></section>
+<script>
+{
+const N=['Recuperação de leads','Busca na ligação','Central de chaves','Pós-venda de aluguel','Pós-venda de incorporadora'];
+const S=[[4,5,3,5,3],[3,3,4,1,2],[4,2,4,2,3],[5,3,2,4,4],[5,3,5,4,5]];
+const C=[
+['Problema','O lead pediu informação e sumiu','Procurar outro imóvel demora e o cliente esfria','Ligar para saber da chave demora','Boleto e conserto tomam o dia da equipe','Comprador ansioso durante anos de obra'],
+['Quem paga','Dono da imobiliária','Dono ou o próprio corretor','A rede, ou cada imobiliária','Dono com carteira de locação','Incorporadora ou loteadora'],
+['Quem usa','Gerente e corretor','Corretor','Corretor e secretária','Inquilino, proprietário, equipe','Comprador, equipe'],
+['Decide sozinho?','Sim','Sim, se usar só os imóveis dele','Não, precisa de várias','Sim','Sim, mas não é imobiliária'],
+['O que já temos','Boa parte','Pouco','Pouco','Boa parte','Boa parte'],
+['O que falta','Lista de leads e envio aos poucos','Base de imóveis e a tela','Base de imóveis, chaves e reservas','Chamados e contratos','Chamados, parcelas e cronograma'],
+['Depende de','Contatos com permissão e WhatsApp oficial para volume','Arquivo XML dos imóveis','Adesão e registro de cada chave','Planilha de contratos e regras','Planilha de parcelas e obra'],
+['Concorrência','Média: Morada.ai trata do tema','Não achamos igual; Lais recomenda imóveis ao lead','Existe dentro de uma imobiliária; não achamos entre várias','Alta: Superlógica, iAgentic, Zimobi, Lais','Morada.ai e iAgentic nas grandes'],
+['Preço (hipótese)','R$ 50 a 150 por visita','R$ 50 a 120 por corretor ao mês','R$ 200 a 600 por imobiliária ao mês','R$ 3 a 8 por contrato ao mês','R$ 5 a 10 mil, mais R$ 1,5 a 4 mil ao mês'],
+['Maior risco','Bloqueio do número por excesso de mensagens','Corretor não digitar no meio da conversa','Secretária esquecer de registrar','Cliente já ter isso no sistema atual','Venda longa e falta quem abra a porta'],
+['Teste barato','Uma imobiliária, uma lista de contatos com permissão','Demo com imóveis fictícios e 5 corretores','2 ou 3 imobiliárias, 50 imóveis, uma semana contando ligações','Uma semana contando mensagens de inquilinos','Uma conversa com incorporadora indicada']];
+const F=[
+['Se o lead ainda procura, a conversa volta sem o corretor gastar tempo.','Visitas marcadas a cada 100 leads contatados','Quase ninguém responde, ou muita gente pede para sair','Quantos leads parados você tem hoje, e o que faz com eles?'],
+['O corretor mostra outra opção enquanto o cliente ainda está interessado.','Quantas vezes o corretor usa sem ser lembrado','O corretor prefere o sistema atual ou o próprio WhatsApp','Na última vez que o cliente recusou um imóvel, quanto demorou a próxima opção?'],
+['O corretor sabe na hora se dá para visitar, sem ligar.','Tempo entre o pedido e a visita confirmada','Menos da metade das saídas de chave é registrada','Quantas ligações por chave vocês recebem por dia? Já perderam venda por isso?'],
+['A equipe para de repetir a mesma resposta e o inquilino resolve à noite.','Parte dos pedidos resolvida sem pessoa','A imobiliária já tem isso no sistema de gestão','O que o seu sistema atual já responde sozinho ao inquilino?'],
+['O comprador sabe o andamento sem ligar, e a equipe cuida só dos casos difíceis.','Perguntas repetidas que deixam de chegar à equipe','Não conseguirmos nenhuma conversa com incorporadora','Você conhece alguém de incorporadora média que nos receberia?']];
+const h=(i,a)=>document.getElementById(i).innerHTML=a;
+h('n',N.map((n,i)=>[n,S[i]]).sort((a,b)=>b[1].reduce((x,y)=>x+y)-a[1].reduce((x,y)=>x+y)).map(([n,s])=>`<tr><th scope="row">${n}</th>${s.map(v=>`<td>${v}</td>`).join('')}<td>${s.reduce((x,y)=>x+y)}</td></tr>`).join(''));
+h('lh','<tr><th></th>'+N.map(n=>`<th>${n}</th>`).join('')+'</tr>');
+h('l',C.map(r=>'<tr>'+r.map((c,i)=>i?`<td>${c}</td>`:`<th scope="row">${c}</th>`).join('')+'</tr>').join(''));
+h('f','<section class="band"><div class="in"><h2>O que prova que funciona</h2>'+N.map((n,i)=>`<h3>${n}</h3><dl>${['Promessa','O que medir','Quando desistir','Pergunta ao cliente'].map((t,j)=>`<dt>${t}</dt><dd>${F[i][j]}</dd>`).join('')}</dl>`).join('')+'</div></section>');
+}
+</script></body></html>

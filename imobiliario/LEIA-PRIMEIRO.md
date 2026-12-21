@@ -10,6 +10,7 @@ Branch `transicao/imobiliario`, aberta em 20/12/2026. Junta o material da possí
 | `02-pos-venda/` | Os três módulos de pós-venda (aluguel, incorporadora, venda), conversas de exemplo e como validar com o amigo que tem imobiliária | https://claude.ai/artifact/PyGSbQFj7SGBamBqGwa7G3 |
 | `03-chaves-e-copiloto/` | Pedido de uma rede de imobiliárias de Curitiba: central de chaves e visitas, e copiloto do corretor na ligação. Só ideia e perguntas em aberto | ainda não tem |
 | `04-mapas-dos-produtos/` | Mapa mental e passo a passo dos 5 produtos: recuperação de leads, busca na ligação, central de chaves, aluguel e incorporadora | https://claude.ai/artifact/2QRNa8mq3j1TTuRxCbjLtp |
+| `05-comparativo/` | Os 5 produtos comparados (notas, concorrentes, preços em hipótese, riscos) e o roteiro do painel simulado em `painel/` | https://claude.ai/artifact/LvAVH7ii7socBPhbG4sYgM |
 
 Cada `project/` é a fonte dos slides (um arquivo por slide). O resumo em texto da pesquisa está em `01-pesquisa/pesquisa-e-ideias.md`.
 
