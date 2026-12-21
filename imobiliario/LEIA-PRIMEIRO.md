@@ -9,6 +9,7 @@ Branch `transicao/imobiliario`, aberta em 20/12/2026. Junta o material da possí
 | `01-pesquisa/` | Pesquisa de mercado, ideias, ranking, 3 apostas e inventário do que a Keshion já tem (41 peças) | https://claude.ai/artifact/TmgAPRWFy7A4TtZxSa7TiS |
 | `02-pos-venda/` | Os três módulos de pós-venda (aluguel, incorporadora, venda), conversas de exemplo e como validar com o amigo que tem imobiliária | https://claude.ai/artifact/PyGSbQFj7SGBamBqGwa7G3 |
 | `03-chaves-e-copiloto/` | Pedido de uma rede de imobiliárias de Curitiba: central de chaves e visitas, e copiloto do corretor na ligação. Só ideia e perguntas em aberto | ainda não tem |
+| `04-mapas-dos-produtos/` | Mapa mental e passo a passo dos 5 produtos: recuperação de leads, busca na ligação, central de chaves, aluguel e incorporadora | https://claude.ai/artifact/2QRNa8mq3j1TTuRxCbjLtp |
 
 Cada `project/` é a fonte dos slides (um arquivo por slide). O resumo em texto da pesquisa está em `01-pesquisa/pesquisa-e-ideias.md`.
 

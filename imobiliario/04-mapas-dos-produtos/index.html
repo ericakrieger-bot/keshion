@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Mapas dos produtos imobiliários</title>
+<meta name="claude:search" content="Infográfico com cinco ideias de produto para imobiliárias: recuperação de leads, busca durante a ligação, central de chaves, pós-venda de aluguel e pós-venda de incorporadora. Cada produto tem um mapa mental e um fluxograma passo a passo em raias, mostrando o que é automação, o que é sistema (SaaS) e o que é feito por pessoas.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F7F8F4,#0B1126);--ink:light-dark(#0B1126,#F7F8F4);--mut:light-dark(#50596A,#CCD5E6);--nev:light-dark(#E8EFF9,#17233E);--lin:light-dark(#CCD5E6,#3A4A6B);--az:light-dark(#2459A6,#8DB8F8);--cheio:#2459A6;--caixa:light-dark(#FFFFFF,#111B35);--novo:light-dark(#9A3B12,#FFB38A);--ok:light-dark(#1E6B2C,#7FDB91)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Manrope,Arial,sans-serif;font-weight:700;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:20ch}h2{font-size:clamp(28px,3.6vw,40px)}h3{font-size:21px;margin-top:36px}
+p{margin:0;max-width:68ch}
+.band{padding:clamp(32px,4.5vw,64px) max(5vw,16px)}.band>*{max-width:1180px;margin-inline:auto}
+.nev{background:var(--nev)}
+.logo{height:34px;width:auto}.esc{display:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cla{display:none}:root:not([data-theme=light]) .esc{display:block}}
+:root[data-theme=dark] .cla{display:none}:root[data-theme=dark] .esc{display:block}
+.topo{display:grid;gap:18px}.intro{margin-top:14px;color:var(--mut)}
+.scroll{overflow-x:auto;margin-top:18px}
+.jor{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 8px;min-width:680px}
+.jor a{background:var(--cheio);color:#fff;text-decoration:none;padding:16px 26px 16px 22px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%,14px 50%);min-height:128px;display:grid;align-content:center;font:700 18px/1.2 Manrope,Arial,sans-serif}
+.jor a small{font:400 14px/1.35 Inter,Arial,sans-serif;margin-bottom:6px}
+.jor a:hover{text-decoration:underline}a:focus-visible{outline:3px solid #55C96A;outline-offset:2px}
+.jor div{background:var(--caixa);border:1px solid var(--lin);border-radius:8px;padding:10px 14px;font-size:14px;line-height:1.35}
+.jor b{display:block;font-size:15px}
+.sub{margin-top:10px;font-size:19px;color:var(--mut)}
+svg{display:block;width:100%;height:auto;font-family:Inter,Arial,sans-serif}
+.mapa svg{min-width:860px}.flu svg{min-width:860px}
+.pe{margin-top:16px}
+.tags{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:20px;font-size:15px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;margin-top:22px;font-size:16px}th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid var(--lin)}th{color:var(--mut);font-weight:600}
+ol{padding-left:22px;margin:16px auto 0}li{margin-bottom:10px;max-width:68ch}
+@media(max-width:600px){table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--lin)}.stack td{border:0;padding:3px 0}.stack td:first-child{font-size:18px}.stack td:not(:first-child)::before{content:attr(data-l) ": ";font-weight:600;color:var(--mut)}}
+</style></head><body>
+<header class="band">
+<div class="topo"><img class="logo cla" src="logo-claro.svg" alt="keshion AI" style="margin:0"><img class="logo esc" src="logo-escuro.svg" alt="keshion AI" style="margin:0">
+<h1 style="margin:0">Cinco produtos, uma jornada só</h1></div>
+<p class="intro" style="margin-inline:auto;max-width:1180px"><span style="display:block;max-width:68ch">Cada ideia resolve um momento diferente do cliente da imobiliária. Por baixo, elas dividem as mesmas peças. É o desenho inicial, para discutir: nada disto foi construído para imobiliárias.</span></p>
+<div class="scroll"><nav class="jor" aria-label="Produtos">
+<a href="#leads"><small>O cliente sumiu</small>Recuperação de leads</a>
+<a href="#busca"><small>O cliente está na linha</small>Busca na ligação</a>
+<a href="#chaves"><small>O cliente quer visitar</small>Central de chaves</a>
+<a href="#aluguel"><small>O cliente alugou</small>Pós-venda de aluguel</a>
+<a href="#incorporadora"><small>O cliente comprou na planta</small>Pós-venda de incorporadora</a>
+<div style="grid-column:1"><b>Conversa no WhatsApp</b>Já existe na Clara</div>
+<div style="grid-column:2/4"><b>Base única de imóveis</b>A construir. Serve aos dois produtos</div>
+<div style="grid-column:4/6"><b>Conversa no WhatsApp</b>Já existe na Clara. Muda a base de respostas</div>
+<div style="grid-column:1/6"><b>Sistema (SaaS): app com login por cliente</b>Existe a base e o desenho das abas. As telas de cada produto precisam ser feitas</div>
+</nav></div>
+</header>
+<main id="m"></main>
+<section class="band nev"><h2>Por onde começar</h2>
+<table class="stack"><thead><tr><th>Produto</th><th>Quanto já temos</th><th>Do que depende</th><th>Esforço</th></tr></thead><tbody id="t"></tbody></table>
+<h3>Minha sugestão de ordem</h3>
+<ol><li><b>Recuperação de leads</b> como porta de entrada: é a mais rápida de testar e o resultado aparece em visitas marcadas.</li>
+<li><b>Pós-venda de aluguel</b> como mensalidade, se a imobiliária administra locação.</li>
+<li><b>Central de chaves</b>, se quem pediu falar pela rede e 2 ou 3 imobiliárias toparem um teste.</li>
+<li><b>Busca na ligação</b> logo depois das chaves, porque usa a mesma base de imóveis.</li>
+<li><b>Pós-venda de incorporadora</b> quando aparecer uma indicação.</li></ol>
+<p class="pe">O esforço é uma estimativa nossa, sem conversa com cliente. O pedido da rede de Curitiba pode passar as chaves para o primeiro lugar.</p>
+</section>
+<script>
+{
+const P=[
+{id:'leads',n:'Recuperação de leads',s:'Volta a falar com quem pediu informação e sumiu, até marcar uma visita.',c:['Recuperação','de leads'],
+m:[['Quem usa',['Corretor e gerente de vendas','Quem responde é o lead, no WhatsApp']],
+['De onde vêm os dados',['Lista de contatos da imobiliária','O que cada um procurava','Agenda dos corretores']],
+['O que o sistema mostra',['Lista de leads parados','Quem respondeu, quem quer visita','Visitas marcadas no mês']],
+['O que a automação faz',['Escreve lembrando o que ele buscava','Pergunta se ainda procura e o que mudou','Marca a visita com o corretor']],
+['Quando chama uma pessoa',['Proposta, preço ou financiamento','Reclamação ou pedido de corretor']],
+['Cuidados',['Só contatos que procuraram a imobiliária','Pediu para parar, sai da lista na hora','Volume alto exige WhatsApp oficial']]],
+f:[[2,'Gerente sobe a planilha de leads parados','a'],[1,'Separa por interesse e tempo parado','c'],[3,'Gerente aprova a lista e a mensagem',''],[1,'Envia aos poucos, em horário comercial','a','',''],[0,'Lead responde: "ainda procuro, mas com 3 quartos"',''],[1,'Entende o que mudou e oferece horários de visita','a','',[3,'Corretor assume com o resumo da conversa','','proposta ou preço']],[2,'Visita entra na agenda do corretor','a'],[1,'Lembra o lead na véspera','j'],[2,'Painel soma respostas e visitas marcadas','a']],
+p:'Quem não responde recebe no máximo mais uma mensagem e volta para a lista de espera.',
+t:['Boa parte','Lista de leads com telefone','Baixo']},
+{id:'busca',n:'Busca na ligação',s:'O cliente recusa um imóvel e o corretor já vê outros parecidos, sem desligar.',c:['Busca na','ligação'],
+m:[['Quem usa',['Corretor, no computador ou celular','O cliente não vê o sistema']],
+['De onde vêm os dados',['Imóveis das imobiliárias (arquivo XML)','Mapa: tipo de rua, escolas, comércio']],
+['O que o sistema mostra',['Campo para digitar o pedido','5 opções lado a lado, com o motivo','Botão para enviar ao cliente']],
+['O que a automação faz',['Transforma a frase em filtros','Procura de novo a cada "não gostei"','Guarda as preferências do cliente']],
+['Quando chama uma pessoa',['O corretor decide sempre','Nada vai ao cliente sem o clique dele']],
+['Cuidados',['Começa digitando; escutar vem depois','Escutar exige avisar o cliente (LGPD)','"Rua calma" é estimativa pelo mapa']]],
+f:[[0,'Cliente pede: apartamento no bairro A, 3 quartos',''],[3,'Corretor digita enquanto conversa',''],[1,'Transforma a frase em filtros e procura','c'],[2,'Mostra 5 opções na tela','c'],[0,'"Esse não, a rua é movimentada"',''],[3,'Corretor digita: rua mais calma',''],[1,'Mantém bairro e quartos, troca só o tipo de rua','c','',[2,'Avisa que não achou e sugere bairro vizinho','c','nenhum resultado']],[2,'Mostra as novas opções em segundos','c'],[3,'Corretor escolhe 2 e clica em enviar',''],[0,'Cliente recebe as fichas no WhatsApp','']],
+p:'Se a central de chaves já existir, o corretor marca a visita na mesma tela.',
+t:['Pouco','Base única de imóveis','Médio a alto']},
+{id:'chaves',n:'Central de chaves',s:'O corretor vê onde está a chave e reserva a visita sem ligar para a outra imobiliária.',c:['Central de','chaves'],
+m:[['Quem usa',['Corretor da imobiliária Z','Secretária da imobiliária X']],
+['De onde vêm os dados',['Imóveis de cada imobiliária (XML)','Agenda de visitas','Registro de saída e volta da chave']],
+['O que o sistema mostra',['Com quem está a chave agora','Horários livres do imóvel','Chaves atrasadas']],
+['O que a automação faz',['Pede a confirmação no WhatsApp','Avisa o corretor e lembra da devolução','Avisa o próximo da fila']],
+['Quando chama uma pessoa',['A secretária confirma cada visita','Chave perdida ou muito atrasada']],
+['Cuidados',['Só funciona se a chave for registrada','Várias imobiliárias precisam aderir','Só corretor cadastrado reserva']]],
+f:[[3,'Corretor da Z procura o imóvel pelo código',''],[2,'Mostra: chave na X, livre hoje às 15h','c'],[3,'Corretor reserva o horário',''],[1,'Manda WhatsApp para a secretária da X: confirmar?','a'],[3,'Secretária toca em confirmar','','',[1,'Oferece ao corretor o próximo horário livre','c','não pode']],[1,'Avisa o corretor: endereço e hora de retirada','a'],[2,'Chave sai: secretária lê o QR code do chaveiro','c'],[0,'Cliente visita o imóvel com o corretor',''],[1,'Lembra o corretor de devolver a chave','a'],[2,'Chave volta: novo QR code, imóvel livre de novo','c']],
+p:'Sem o registro da saída e da volta, o sistema mostra informação errada. É o ponto a testar primeiro.',
+t:['Pouco','Adesão de várias imobiliárias','Médio a alto']},
+{id:'aluguel',n:'Pós-venda de aluguel',s:'O inquilino resolve boleto e conserto no WhatsApp, e o proprietário fica informado.',c:['Pós-venda','de aluguel'],
+m:[['Quem usa',['Inquilino e proprietário, no WhatsApp','Equipe de locação, no painel']],
+['De onde vêm os dados',['Planilha de contratos ativos','Regras da casa e do contrato','Lista de técnicos parceiros']],
+['O que o sistema mostra',['Chamados abertos e atrasados','Conversas que precisam de alguém','Resumo do mês']],
+['O que a automação faz',['Manda a 2ª via do boleto','Abre chamado de conserto com foto','Avisa vencimento, reajuste e renovação']],
+['Quando chama uma pessoa',['Atraso, cobrança ou rescisão','Dúvida sobre quem paga o conserto']],
+['Cuidados',['Confirmar quem está falando antes de dar dados do contrato','Só repete a regra que a imobiliária escreveu']]],
+f:[[0,'Inquilino escreve às 21h: "o chuveiro parou"',''],[1,'Reconhece o contrato pelo número e pede foto','a'],[0,'Inquilino manda a foto',''],[1,'Confere no contrato quem paga o conserto','a','',[3,'Equipe decide e responde','','regra não é clara']],[2,'Abre o chamado com foto e prazo','c'],[1,'Oferece horários do técnico parceiro','a'],[0,'Inquilino escolhe o horário',''],[1,'Avisa técnico e proprietário','a'],[3,'Técnico faz o conserto',''],[1,'Pergunta ao inquilino se resolveu','a'],[2,'Fecha o chamado e soma no resumo do mês','c']],
+p:'Boleto é mais curto: o inquilino pede, a automação confirma quem é e envia a 2ª via.',
+t:['Boa parte','Planilha de contratos e regras escritas','Médio']},
+{id:'incorporadora',n:'Pós-venda de incorporadora',s:'Quem comprou na planta acompanha obra, parcelas, vistoria e garantia no WhatsApp.',c:['Pós-venda de','incorporadora'],
+m:[['Quem usa',['Comprador, no WhatsApp','Equipe de relacionamento, no painel']],
+['De onde vêm os dados',['Planilha de parcelas e saldo','Cronograma da obra','Manual do proprietário e garantias']],
+['O que o sistema mostra',['Agenda de vistorias e entregas','Chamados de assistência técnica','Dúvidas mais frequentes']],
+['O que a automação faz',['Responde sobre obra, parcela e saldo','Marca vistoria e entrega das chaves','Abre chamado e informa a garantia']],
+['Quando chama uma pessoa',['Desistência, atraso de obra, cobrança','Reclamação séria ou advogado']],
+['Cuidados',['Nunca promete data que não está escrita','Dados de parcela só para o comprador','Loteadora usa o mesmo, com outra base']]],
+f:[[2,'Equipe atualiza o cronograma da obra','c'],[1,'Manda o andamento com foto aos compradores','a'],[0,'Compradora pergunta: "quando é a vistoria?"',''],[1,'Busca a data e oferece horários','a','',[3,'Equipe assume com o resumo','','atraso ou desistência']],[2,'Vistoria entra na agenda da equipe','a'],[1,'Lembra na véspera e diz o que levar','j'],[3,'Equipe faz a vistoria e entrega as chaves',''],[0,'Meses depois: "tem infiltração", com foto',''],[1,'Consulta o prazo de garantia no manual','a'],[2,'Abre o chamado de assistência técnica','c'],[3,'Equipe técnica resolve','']],
+p:'É o ciclo mais longo: vai da obra até o fim da garantia.',
+t:['Boa parte','Planilha de parcelas e cronograma','Médio']}];
+const T={j:['já temos','--ok'],a:['adaptar','--az'],c:['construir','--novo']};
+const wrap=(s,n)=>s.split(' ').reduce((a,w)=>{const u=a.length-1;(a[u]+' '+w).trim().length<=n?a[u]=(a[u]+' '+w).trim():a.push(w);return a},['']);
+const tx=(x,y,s,o='')=>`<text x="${x}" y="${y}" fill="var(--ink)" ${o}>${s}</text>`;
+const mapa=p=>{let l='',b='';p.m.forEach(([t,it],i)=>{const e=i<3,x=e?6:744,y=6+(i%3)*160,cy=y+73;
+l+=`<path d="M${e?450:670} 239C${e?400:720} 239 ${e?440:680} ${cy} ${e?376:744} ${cy}" fill="none" stroke="var(--az)" stroke-width="2.5"/>`;
+b+=`<rect x="${x}" y="${y}" width="370" height="146" rx="12" fill="var(--caixa)" stroke="var(--lin)"/>`+tx(x+20,y+32,t,'font-size="18" font-weight="600" style="fill:var(--az)"');
+let k=0;it.forEach(s=>wrap(s,40).forEach((q,j)=>{const yy=y+60+k++*23;if(!j)b+=`<circle cx="${x+24}" cy="${yy-5}" r="3" fill="var(--az)"/>`;b+=tx(x+36,yy,q,'font-size="15.5"')}))});
+return `<svg viewBox="0 0 1120 478" role="img" aria-label="Mapa mental: ${p.n}">${l}<rect x="450" y="179" width="220" height="120" rx="20" fill="#2459A6"/>${p.c.map((s,i)=>`<text x="560" y="${232+i*30}" text-anchor="middle" font-size="25" font-weight="700" fill="#fff" style="font-family:Manrope,Arial,sans-serif">${s}</text>`).join('')}${b}</svg>`};
+const R=['Cliente','Automação (IA + n8n)','Sistema (SaaS)','Pessoas da equipe'],X=i=>i*280+140,Y=r=>58+r*122;
+const box=([ln,s,g],r)=>{const x=X(ln)-122,y=Y(r),w=wrap(s,27),q=ln==1||ln==2;const h=82,ty=y+(g?24:(h-w.length*19)/2+15);
+return `<rect x="${x}" y="${y}" width="244" height="${h}" rx="10" fill="var(--caixa)" stroke="${q?'var(--az)':'var(--lin)'}" stroke-width="${q?2:1.5}"/>`+w.map((v,i)=>tx(x+14,ty+i*19,v,'font-size="15.5"')).join('')+(g?`<text x="${x+230}" y="${y+h-9}" text-anchor="end" font-size="13" font-weight="600" fill="var(${T[g][1]})">${T[g][0]}</text>`:'')};
+const fluxo=p=>{const H=Y(p.f.length)-22,id='s'+p.id;let o='';
+R.forEach((r,i)=>o+=`<rect x="${i*280+4}" y="0" width="272" height="${H}" rx="12" fill="var(--faixa)"/>`+tx(X(i),30,r,'text-anchor="middle" font-size="17" font-weight="600"'));
+p.f.forEach((a,r)=>{const n=p.f[r+1];if(n){const x1=X(a[0]),x2=X(n[0]),y1=Y(r)+82,y2=Y(r+1)-3,ym=y1+19;o+=`<path d="M${x1} ${y1}${x1==x2?'':`V${ym}H${x2}`}V${y2}" fill="none" stroke="var(--az)" stroke-width="2" marker-end="url(#${id})"/>`}
+const v=a[4];if(v){const d=v[0]>a[0]?1:-1,y=Y(r)+41,xa=X(a[0])+122*d,xb=X(v[0])-125*d,far=Math.abs(v[0]-a[0])>1;
+o+=`<path d="M${xa} ${y}H${xb}" fill="none" stroke="var(--novo)" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#${id}n)"/>`;
+o+=`<text x="${far?(xa+xb)/2:X(v[0])}" y="${far?y-10:Y(r)-7}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--novo)">se: ${v[3]}</text>`+box(v,r)}
+o+=box(a,r)});
+return `<svg viewBox="0 0 1120 ${H}" role="img" aria-label="Passo a passo: ${p.n}. ${p.f.map((a,i)=>(i+1)+', '+R[a[0]]+': '+a[1].replace(/"/g,'')).join('; ')}"><defs>${[['','--az'],['n','--novo']].map(([k,c])=>`<marker id="${id+k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(${c})"/></marker>`).join('')}</defs>${o}</svg>`};
+document.getElementById('m').innerHTML=P.map((p,i)=>`<section id="${p.id}" class="band${i%2?'':' nev'}" style="--faixa:var(${i%2?'--nev':'--bg'})"><h2>${p.n}</h2><p class="sub" style="max-width:1180px">${p.s}</p><h3>Mapa da ideia</h3><div class="scroll mapa">${mapa(p)}</div><h3>Passo a passo</h3><div class="tags"><span><b style="color:var(--ok)">já temos</b> funciona hoje na Clara</span><span><b style="color:var(--az)">adaptar</b> existe parecido</span><span><b style="color:var(--novo)">construir</b> é novo</span></div><div class="scroll flu">${fluxo(p)}</div><p class="pe" style="max-width:1180px">${p.p}</p></section>`).join('');
+const L=['Quanto já temos','Do que depende','Esforço'];
+document.getElementById('t').innerHTML=P.map(p=>`<tr><td><b>${p.n}</b></td>${p.t.map((v,i)=>`<td data-l="${L[i]}">${v}</td>`).join('')}</tr>`).join('');
+}
+</script></body></html>
