@@ -1,0 +1,30 @@
+{
+  "business": "Cinco serviços para imobiliárias (Curitiba e região)",
+  "target": "donos e diretores de imobiliária, gerentes e corretores de imóveis de Curitiba e região. Todos os valores em dinheiro estão em reais (R$), mesmo onde aparece $. Responda em português do Brasil",
+  "age": [27, 62],
+  "segments": [
+    {"name": "Dono de imobiliária pequena, até 8 corretores", "share": 0.25, "income": [90000, 240000]},
+    {"name": "Dono de imobiliária média, com venda e locação", "share": 0.20, "income": [200000, 600000]},
+    {"name": "Diretor de rede ou diretor comercial de imobiliária", "share": 0.20, "income": [180000, 420000]},
+    {"name": "Gerente de locação", "share": 0.10, "income": [60000, 130000]},
+    {"name": "Corretor de equipe", "share": 0.15, "income": [40000, 180000]},
+    {"name": "Corretor autônomo", "share": 0.10, "income": [36000, 200000]}
+  ],
+  "behaviours": [
+    {"name": "Só compra com indicação", "share": 0.20, "how": "Pergunta a um colega do setor antes de assinar qualquer coisa."},
+    {"name": "Quer ver o retorno", "share": 0.20, "how": "Faz a conta do que ganha ou economiza e cancela em 30 dias se não aparecer."},
+    {"name": "Já paga sistema demais", "share": 0.20, "how": "Tem CRM e portais, usa metade do que paga e resiste a mais uma mensalidade."},
+    {"name": "Testa novidade", "share": 0.15, "how": "Aceita teste curto, mas larga rápido se der trabalho."},
+    {"name": "Resolve no WhatsApp e no caderno", "share": 0.15, "how": "Não gosta de sistema e acha que o jeito atual funciona."},
+    {"name": "Negocia preço", "share": 0.10, "how": "Pede desconto e prefere pagar só por resultado."}
+  ],
+  "objections": [
+    "Meu sistema atual já faz isso",
+    "Minha equipe não vai usar",
+    "Não quero robô falando com meu cliente",
+    "Quem me garante que os dados dos meus clientes ficam seguros?",
+    "Não quero abrir minha carteira para concorrente",
+    "Já paguei ferramenta parecida e não deu em nada",
+    "Agora não é hora de mais um custo fixo"
+  ]
+}

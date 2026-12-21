@@ -1,0 +1,104 @@
+{
+ "n": 10,
+ "seed": 22,
+ "customer": {
+  "business": "Cinco serviços para imobiliárias (Curitiba e região)",
+  "target": "donos e diretores de imobiliária, gerentes e corretores de imóveis de Curitiba e região. Todos os valores em dinheiro estão em reais (R$), mesmo onde aparece $. Responda em português do Brasil",
+  "age": [
+   27,
+   62
+  ],
+  "segments": [
+   {
+    "name": "Dono de imobiliária pequena, até 8 corretores",
+    "share": 0.25,
+    "income": [
+     90000,
+     240000
+    ]
+   },
+   {
+    "name": "Dono de imobiliária média, com venda e locação",
+    "share": 0.2,
+    "income": [
+     200000,
+     600000
+    ]
+   },
+   {
+    "name": "Diretor de rede ou diretor comercial de imobiliária",
+    "share": 0.2,
+    "income": [
+     180000,
+     420000
+    ]
+   },
+   {
+    "name": "Gerente de locação",
+    "share": 0.1,
+    "income": [
+     60000,
+     130000
+    ]
+   },
+   {
+    "name": "Corretor de equipe",
+    "share": 0.15,
+    "income": [
+     40000,
+     180000
+    ]
+   },
+   {
+    "name": "Corretor autônomo",
+    "share": 0.1,
+    "income": [
+     36000,
+     200000
+    ]
+   }
+  ],
+  "behaviours": [
+   {
+    "name": "Só compra com indicação",
+    "share": 0.2,
+    "how": "Pergunta a um colega do setor antes de assinar qualquer coisa."
+   },
+   {
+    "name": "Quer ver o retorno",
+    "share": 0.2,
+    "how": "Faz a conta do que ganha ou economiza e cancela em 30 dias se não aparecer."
+   },
+   {
+    "name": "Já paga sistema demais",
+    "share": 0.2,
+    "how": "Tem CRM e portais, usa metade do que paga e resiste a mais uma mensalidade."
+   },
+   {
+    "name": "Testa novidade",
+    "share": 0.15,
+    "how": "Aceita teste curto, mas larga rápido se der trabalho."
+   },
+   {
+    "name": "Resolve no WhatsApp e no caderno",
+    "share": 0.15,
+    "how": "Não gosta de sistema e acha que o jeito atual funciona."
+   },
+   {
+    "name": "Negocia preço",
+    "share": 0.1,
+    "how": "Pede desconto e prefere pagar só por resultado."
+   }
+  ],
+  "objections": [
+   "Meu sistema atual já faz isso",
+   "Minha equipe não vai usar",
+   "Não quero robô falando com meu cliente",
+   "Quem me garante que os dados dos meus clientes ficam seguros?",
+   "Não quero abrir minha carteira para concorrente",
+   "Já paguei ferramenta parecida e não deu em nada",
+   "Agora não é hora de mais um custo fixo"
+  ]
+ },
+ "pitch": "Uma empresa pequena de Curitiba oferece cinco serviços separados. Você pode contratar no máximo um neste trimestre, ou nenhum.\n\nE. Atendimento no WhatsApp para quem comprou na planta: obra, parcelas, vistoria e garantia. Quem contrata é a incorporadora ou loteadora. R$ 5 a 10 mil de entrada e R$ 1,5 a 4 mil ao mês.\nD. Atendimento de locação no WhatsApp: 2ª via de boleto, chamado de conserto com foto, avisos de vencimento e reajuste. R$ 3 a 8 por contrato ao mês.\nC. Chaves compartilhadas entre imobiliárias: mostra com quem está a chave, os horários livres e permite reservar a visita. Cada saída e volta de chave precisa ser registrada. R$ 200 a 600 por imobiliária ao mês.\nB. Busca durante a conversa: o corretor digita o que o cliente quer e vê imóveis parecidos em segundos. R$ 50 a 120 por corretor ao mês.\nA. Retomar contatos parados: o serviço chama no WhatsApp quem pediu informação e parou de responder, e marca visita com o corretor. R$ 50 a 150 por visita marcada.\n\nComo responder: \"buys\" é true só se você contrataria um deles agora, com o seu dinheiro ou o da sua empresa. Se contrataria, \"purchases_first_month\" é 1.\nComece \"reason\" com a letra escolhida e dois-pontos (por exemplo \"X: ...\"), ou com \"NENHUM: ...\".\nEm \"objection\", diga também a letra do serviço que você nunca contrataria e por quê.\nOs quatro preços são o valor por mês, em reais, do serviço escolhido (ou do que chegou mais perto)."
+}

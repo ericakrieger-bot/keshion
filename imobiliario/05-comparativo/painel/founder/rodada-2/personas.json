@@ -1,0 +1,112 @@
+[
+ {
+  "id": "P001",
+  "name": "Ivy",
+  "age": 48,
+  "segment": "Diretor de rede ou diretor comercial de imobiliária",
+  "income": 203000,
+  "behaviour": "Testa novidade",
+  "behaviour_how": "Aceita teste curto, mas larga rápido se der trabalho.",
+  "objection": "Já paguei ferramenta parecida e não deu em nada",
+  "habit": ""
+ },
+ {
+  "id": "P002",
+  "name": "Yara",
+  "age": 54,
+  "segment": "Diretor de rede ou diretor comercial de imobiliária",
+  "income": 348000,
+  "behaviour": "Resolve no WhatsApp e no caderno",
+  "behaviour_how": "Não gosta de sistema e acha que o jeito atual funciona.",
+  "objection": "Minha equipe não vai usar",
+  "habit": ""
+ },
+ {
+  "id": "P003",
+  "name": "Aria",
+  "age": 29,
+  "segment": "Corretor autônomo",
+  "income": 49000,
+  "behaviour": "Já paga sistema demais",
+  "behaviour_how": "Tem CRM e portais, usa metade do que paga e resiste a mais uma mensalidade.",
+  "objection": "Minha equipe não vai usar",
+  "habit": ""
+ },
+ {
+  "id": "P004",
+  "name": "Dev",
+  "age": 49,
+  "segment": "Gerente de locação",
+  "income": 108000,
+  "behaviour": "Negocia preço",
+  "behaviour_how": "Pede desconto e prefere pagar só por resultado.",
+  "objection": "Minha equipe não vai usar",
+  "habit": ""
+ },
+ {
+  "id": "P005",
+  "name": "Luis",
+  "age": 61,
+  "segment": "Dono de imobiliária pequena, até 8 corretores",
+  "income": 128000,
+  "behaviour": "Testa novidade",
+  "behaviour_how": "Aceita teste curto, mas larga rápido se der trabalho.",
+  "objection": "Agora não é hora de mais um custo fixo",
+  "habit": ""
+ },
+ {
+  "id": "P006",
+  "name": "Alma",
+  "age": 31,
+  "segment": "Corretor de equipe",
+  "income": 65000,
+  "behaviour": "Quer ver o retorno",
+  "behaviour_how": "Faz a conta do que ganha ou economiza e cancela em 30 dias se não aparecer.",
+  "objection": "Não quero robô falando com meu cliente",
+  "habit": ""
+ },
+ {
+  "id": "P007",
+  "name": "Clara",
+  "age": 33,
+  "segment": "Dono de imobiliária média, com venda e locação",
+  "income": 432000,
+  "behaviour": "Só compra com indicação",
+  "behaviour_how": "Pergunta a um colega do setor antes de assinar qualquer coisa.",
+  "objection": "Não quero abrir minha carteira para concorrente",
+  "habit": ""
+ },
+ {
+  "id": "P008",
+  "name": "Luca",
+  "age": 40,
+  "segment": "Dono de imobiliária pequena, até 8 corretores",
+  "income": 150000,
+  "behaviour": "Já paga sistema demais",
+  "behaviour_how": "Tem CRM e portais, usa metade do que paga e resiste a mais uma mensalidade.",
+  "objection": "Meu sistema atual já faz isso",
+  "habit": ""
+ },
+ {
+  "id": "P009",
+  "name": "Oscar",
+  "age": 60,
+  "segment": "Dono de imobiliária média, com venda e locação",
+  "income": 534000,
+  "behaviour": "Quer ver o retorno",
+  "behaviour_how": "Faz a conta do que ganha ou economiza e cancela em 30 dias se não aparecer.",
+  "objection": "Meu sistema atual já faz isso",
+  "habit": ""
+ },
+ {
+  "id": "P010",
+  "name": "Ben",
+  "age": 42,
+  "segment": "Dono de imobiliária pequena, até 8 corretores",
+  "income": 147000,
+  "behaviour": "Só compra com indicação",
+  "behaviour_how": "Pergunta a um colega do setor antes de assinar qualquer coisa.",
+  "objection": "Agora não é hora de mais um custo fixo",
+  "habit": ""
+ }
+]

@@ -1,0 +1,112 @@
+[
+ {
+  "id": "P001",
+  "name": "Keisha",
+  "age": 45,
+  "segment": "Dono de imobiliária pequena, até 8 corretores",
+  "income": 148000,
+  "behaviour": "Já paga sistema demais",
+  "behaviour_how": "Tem CRM e portais, usa metade do que paga e resiste a mais uma mensalidade.",
+  "objection": "Meu sistema atual já faz isso",
+  "habit": ""
+ },
+ {
+  "id": "P002",
+  "name": "Elena",
+  "age": 32,
+  "segment": "Diretor de rede ou diretor comercial de imobiliária",
+  "income": 230000,
+  "behaviour": "Testa novidade",
+  "behaviour_how": "Aceita teste curto, mas larga rápido se der trabalho.",
+  "objection": "Já paguei ferramenta parecida e não deu em nada",
+  "habit": ""
+ },
+ {
+  "id": "P003",
+  "name": "Emil",
+  "age": 42,
+  "segment": "Dono de imobiliária pequena, até 8 corretores",
+  "income": 92000,
+  "behaviour": "Já paga sistema demais",
+  "behaviour_how": "Tem CRM e portais, usa metade do que paga e resiste a mais uma mensalidade.",
+  "objection": "Não quero robô falando com meu cliente",
+  "habit": ""
+ },
+ {
+  "id": "P004",
+  "name": "Sana",
+  "age": 50,
+  "segment": "Dono de imobiliária pequena, até 8 corretores",
+  "income": 183000,
+  "behaviour": "Só compra com indicação",
+  "behaviour_how": "Pergunta a um colega do setor antes de assinar qualquer coisa.",
+  "objection": "Minha equipe não vai usar",
+  "habit": ""
+ },
+ {
+  "id": "P005",
+  "name": "Emma",
+  "age": 57,
+  "segment": "Diretor de rede ou diretor comercial de imobiliária",
+  "income": 380000,
+  "behaviour": "Testa novidade",
+  "behaviour_how": "Aceita teste curto, mas larga rápido se der trabalho.",
+  "objection": "Minha equipe não vai usar",
+  "habit": ""
+ },
+ {
+  "id": "P006",
+  "name": "Ines",
+  "age": 51,
+  "segment": "Dono de imobiliária média, com venda e locação",
+  "income": 273000,
+  "behaviour": "Resolve no WhatsApp e no caderno",
+  "behaviour_how": "Não gosta de sistema e acha que o jeito atual funciona.",
+  "objection": "Minha equipe não vai usar",
+  "habit": ""
+ },
+ {
+  "id": "P007",
+  "name": "Yara",
+  "age": 46,
+  "segment": "Dono de imobiliária média, com venda e locação",
+  "income": 563000,
+  "behaviour": "Quer ver o retorno",
+  "behaviour_how": "Faz a conta do que ganha ou economiza e cancela em 30 dias se não aparecer.",
+  "objection": "Agora não é hora de mais um custo fixo",
+  "habit": ""
+ },
+ {
+  "id": "P008",
+  "name": "Sam",
+  "age": 42,
+  "segment": "Corretor autônomo",
+  "income": 155000,
+  "behaviour": "Só compra com indicação",
+  "behaviour_how": "Pergunta a um colega do setor antes de assinar qualquer coisa.",
+  "objection": "Minha equipe não vai usar",
+  "habit": ""
+ },
+ {
+  "id": "P009",
+  "name": "Yusuf",
+  "age": 62,
+  "segment": "Corretor de equipe",
+  "income": 68000,
+  "behaviour": "Quer ver o retorno",
+  "behaviour_how": "Faz a conta do que ganha ou economiza e cancela em 30 dias se não aparecer.",
+  "objection": "Quem me garante que os dados dos meus clientes ficam seguros?",
+  "habit": ""
+ },
+ {
+  "id": "P010",
+  "name": "Kofi",
+  "age": 57,
+  "segment": "Gerente de locação",
+  "income": 102000,
+  "behaviour": "Negocia preço",
+  "behaviour_how": "Pede desconto e prefere pagar só por resultado.",
+  "objection": "Quem me garante que os dados dos meus clientes ficam seguros?",
+  "habit": ""
+ }
+]
